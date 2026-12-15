@@ -1,0 +1,11 @@
+Geomapia Terrain — 1.0.0
+Conception scientifique et fonctionnelle : Brahim Jaziri / Geomapia (2026).
+Contributions originales du projet : GPL-2.0-or-later, sous réserve de titularité des droits. Voir LICENSE.
+Code source du téléchargeur tiers non inclus.
+GEM-15 Elevation Downloader : Pedro Branco, https://github.com/ColdLabs/qgis-gem15-elevation
+Données : This dataset is produced by Google. CC BY 4.0 — https://creativecommons.org/licenses/by/4.0/
+Produit GEM-15 : https://developers.google.com/earth-engine/datasets/catalog/projects_climate-and-sustainability_assets_gem-15_v1_1
+Les données peuvent être découpées, converties ou utilisées pour des dérivés (ombrage, nDSM).
+Global Mapper : logiciel propriétaire externe de Blue Marble Geographics, non fourni.
+Aucune affiliation ni approbation de QGIS, Google ou Blue Marble Geographics n’est revendiquée.
+Logos Geomapia : identité visuelle proposée et validée par le porteur de projet, créée avec assistance IA. Aucune revendication de marque déposée.
