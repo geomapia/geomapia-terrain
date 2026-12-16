@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""Geomapia Terrain, private beta. No third-party plugin source is bundled."""
+"""Geomapia Terrain 1.1.0."""
 import os
 import traceback
 import shutil
@@ -11,44 +11,30 @@ from qgis.PyQt.QtGui import QIcon, QColor, QDesktopServices, QPixmap
 from qgis.PyQt.QtWidgets import (QAction, QDialog, QVBoxLayout, QFormLayout, QHBoxLayout,
     QLabel, QComboBox, QCheckBox, QLineEdit, QPushButton, QFileDialog, QMessageBox,
     QStackedWidget, QWidget, QProgressDialog, QGroupBox, QTabWidget)
-from qgis.core import (QgsApplication, QgsProject, QgsVectorLayer, QgsRasterLayer,
+from qgis.core import (QgsProject, QgsVectorLayer, QgsRasterLayer,
     QgsWkbTypes, QgsFeature, QgsGeometry, QgsCoordinateReferenceSystem, QgsCoordinateTransform,
-    QgsRectangle, QgsDistanceArea, QgsProcessingContext, QgsProcessingFeedback,
-    QgsProcessingParameterFeatureSource, QgsProcessingParameterVectorLayer,
+    QgsRectangle, QgsDistanceArea,
     QgsProviderRegistry, QgsColorRampShader, QgsRasterShader, QgsSingleBandPseudoColorRenderer,
-    QgsMapLayerLegendUtils)
+    QgsMapLayerLegendUtils, QgsFeatureRequest)
 from osgeo import gdal
-import processing
-from .bridge import ALG, ROLES, ensure_float, check_grids, write_gms, SHADER_RELIEF
+from .bridge import ROLES, ensure_float, check_grids, write_gms, SHADER_RELIEF
+from .acquisition import acquire, REVISION
 from .relief import build_relief
 from .height_classes import THRESHOLDS, COLORS, LABELS
 from .vector_height import polygonize_height
+from .raster_report import write_reports
+from .point_layers import export_points, load_points
 from .draw_aoi import DrawAOI, make_band
 from .updates import UpdateChecker, installed_version
 
 SET = 'GeomapiaTerrain/'
-DEPENDENCY = 'https://plugins.qgis.org/plugins/gem15_elevation_downloader/'
 DATA = 'https://developers.google.com/earth-engine/datasets/catalog/projects_climate-and-sustainability_assets_gem-15_v1_1'
 
-
-def polygon_parameter(alg):
-    candidates = [p for p in alg.parameterDefinitions()
-                  if isinstance(p, (QgsProcessingParameterFeatureSource, QgsProcessingParameterVectorLayer))]
-    if len(candidates) == 1:
-        return candidates[0].name()
-    names = {'POLYGONS', 'POLYGON', 'INPUT', 'AOI', 'AREA', 'MASK', 'LAYER'}
-    candidates = [p for p in candidates if p.name().upper() in names]
-    if len(candidates) == 1:
-        return candidates[0].name()
-    raise RuntimeError('Paramètre polygonal non identifié : ' + ', '.join(p.name() for p in alg.parameterDefinitions()))
 
 
 def is_polygon(layer):
     return isinstance(layer, QgsVectorLayer) and layer.isValid() and layer.geometryType() == QgsWkbTypes.PolygonGeometry
 
-
-def extent_string(rect, crs):
-    return f'{rect.xMinimum()},{rect.xMaximum()},{rect.yMinimum()},{rect.yMaximum()} [{crs.authid()}]'
 
 
 def set_height_style(layer):
@@ -196,8 +182,11 @@ class TerrainDialog(QDialog):
             cb=QCheckBox({'DTM':'DTM — Terrain','DSM':'DSM — Surface','nDSM':'nDSM — Hauteurs'}[r]); cb.setChecked(True); self.products[r]=cb; h.addWidget(cb)
         form.addRow('Produits',w)
         self.vectorize=QCheckBox('Vectoriser le nDSM par classes de hauteur (GeoPackage + QML + statistiques)')
-        self.vectorize.setToolTip('Conserve les classes et couleurs Geomapia Shader — Height. NoData exclus ; sans lissage. Statistiques réelles des pixels par polygone : min, max, moyenne, écart-type, nombre de pixels et superficies. Le volume dépend de la fragmentation.')
+        self.vectorize.setToolTip('Conserve les classes et couleurs Geomapia Shader — Height. NoData exclus ; sans lissage. Statistiques réelles des pixels par polygone : min, max, moyenne, écart-type, nombre de pixels et superficies. Les statistiques générales CSV/HTML sont indépendantes de cette option. Le volume dépend de la fragmentation.')
         form.addRow(self.vectorize)
+        self.raster_stats=QCheckBox('Statistiques des rasters (CSV + rapport HTML)'); self.raster_stats.setChecked(True)
+        self.raster_stats.setToolTip('Calcule les statistiques des produits sélectionnés, sans vectorisation : couverture, distribution, classes, quantiles et courbe hypsométrique du DTM.')
+        form.addRow(self.raster_stats)
         self.vector_note=QLabel('Option indépendante de Global Mapper. Le volume du vecteur est variable.')
         self.vector_note.setWordWrap(True); form.addRow(self.vector_note)
         def update_vector_option(*args):
@@ -232,6 +221,10 @@ class TerrainDialog(QDialog):
         self.style.currentIndexChanged.connect(update_palette_note); update_palette_note()
         self.visible=QComboBox(); self.visible.addItems(list(ROLES)); form.addRow('Produit visible au départ',self.visible)
         self.load_qgis=QCheckBox('Charger les rasters dans QGIS'); self.load_qgis.setChecked(True); form.addRow(self.load_qgis)
+        self.show_points=QCheckBox('Afficher les points remarquables dans QGIS')
+        self.show_points.setChecked(False)
+        self.show_points.setToolTip('Localise le point culminant, le point d’altitude minimale, les sommets et minima topographiques locaux du DTM, ainsi que les points extrêmes du DSM et du nDSM. Génère des couches GeoJSON et active le calcul des statistiques si nécessaire. Le modèle visible au départ est affiché ; les autres couches restent disponibles.')
+        form.addRow(self.show_points)
         export_tab=QWidget(); export_layout=QVBoxLayout(export_tab); self.tabs.addTab(export_tab,'3. Export facultatif')
         self.export=QGroupBox('Export et interopérabilité — Global Mapper (facultatif)')
         self.export.setCheckable(True); self.export.setChecked(False)
@@ -245,7 +238,7 @@ class TerrainDialog(QDialog):
         export_form.addRow('Global Mapper.exe',self.browse_row(self.exe,'exe'))
         self.status=QLabel('GEM-15 v1.1 · Limite : 2 500 km² par rectangle englobant.'); self.status.setWordWrap(True); root.addWidget(self.status)
         info_tab=QWidget(); info_layout=QVBoxLayout(info_tab); self.tabs.addTab(info_tab,'4. À propos')
-        note=QLabel('Geomapia Terrain v'+installed_version()+'<br>Conception scientifique et fonctionnelle : Brahim Jaziri / Geomapia.<br>Bibliothèque de styles : Geomapia Shader.<br>Licence du code : GPL-2.0-or-later.<br>Acquisition : <a href="'+DEPENDENCY+'">GEM-15 Elevation Downloader</a> (Pedro Branco).<br>Données : <a href="'+DATA+'">Google GEM-15</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.<br>This dataset is produced by Google.<br>Les hauteurs relatives ne constituent pas une mesure validée de la végétation.<br>Global Mapper est facultatif ; sauvegarder sa session avant une ouverture automatique.')
+        note=QLabel('Geomapia Terrain v'+installed_version()+'<br>Conception scientifique et fonctionnelle : <a href="https://brahimjaziri.jimdofree.com/">Brahim Jaziri</a> / <a href="https://geomapia.tn/">Geomapia</a>.<br>Bibliothèque de styles : Geomapia Shader.<br>Licence du code : GPL-2.0-or-later.<br>Acquisition directe GEM-15 (STAC / COG / GDAL), sans extension tierce.<br>Moteur GEM-15 : '+REVISION+'.<br>Données : <a href="'+DATA+'">Google GEM-15</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.<br>This dataset is produced by Google.<br>Les hauteurs relatives ne constituent pas une mesure validée de la végétation.<br>Global Mapper est facultatif ; sauvegarder sa session avant une ouverture automatique.')
         note.setWordWrap(True); note.setOpenExternalLinks(True); info_layout.addWidget(note)
         for label, filename in [('Guide d’utilisation (FR)', 'Guide_FR.html'), ('User guide (EN)', 'Guide_EN.html')]:
             guide = QPushButton(label)
@@ -269,6 +262,50 @@ class TerrainDialog(QDialog):
         self.go=QPushButton('Exécuter'); self.go.clicked.connect(self.execute); h.addWidget(self.go)
         self.close_button=QPushButton('Fermer'); self.close_button.clicked.connect(self.reject); h.addWidget(self.close_button)
         self.mode.currentIndexChanged.connect(lambda i: [c.setEnabled(i!=4) for c in self.products.values()])
+
+
+        # Aide contextuelle : survol de l’onglet ou clic sur le bouton d’aide.
+        self.add_tab_help(zone_tab, 'Zone et données',
+            'Utilité : acquérir les modèles GEM-15 à 15 m ou exploiter des GeoTIFF locaux.',
+            '1. Choisir une emprise, une couche polygonale, un fichier, des coordonnées WGS84 ou un tracé sur la carte. En mode local, renseigner les rasters existants.\n'
+            '2. En ligne, cocher les produits souhaités : DTM (terrain), DSM (surface), nDSM (différence DSM − DTM). Activer le découpage exact si disponible.\n'
+            '3. Les statistiques CSV/HTML des rasters sont activées par défaut, sans vectorisation. Facultatif : vectoriser le nDSM avec statistiques zonales. Choisir le dossier de sortie.\n'
+            '4. Estimer le volume, régler la cartographie si nécessaire, puis cliquer sur Exécuter. Limite en ligne : 2 500 km² par rectangle englobant. Internet requis pour GEM-15.')
+        self.add_tab_help(carto_tab, 'Cartographie',
+            'Utilité : définir le rendu du relief et des hauteurs relatives dans QGIS.',
+            '1. Choisir Geomapia Shader Standard, Contrast ou le rendu en gris sans ombrage.\n'
+            '2. Adaptive : contraste local propre à chaque raster. Absolute : couleurs fixes pour comparer les altitudes entre cartes de même style.\n'
+            '3. Le nDSM utilise les classes fixes Geomapia Shader Height. Choisir le produit visible au départ et cocher le chargement dans QGIS.\n'
+            '4. Facultatif : cocher Afficher les points remarquables dans QGIS pour localiser les points remarquables du relief (point culminant, point d’altitude minimale, sommets et minima topographiques locaux) et les points extrêmes du DSM/nDSM. Les statistiques sont alors calculées même si leur option est décochée.\n'
+            '5. Cliquer sur Exécuter après avoir défini la zone et les données. Les styles ne modifient pas les valeurs altimétriques sources.')
+        self.add_tab_help(export_tab, 'Export facultatif',
+            'Utilité : préparer des scripts et espaces de travail pour Global Mapper, en complément de QGIS.',
+            '1. Cocher le groupe Export et interopérabilité uniquement si nécessaire.\n'
+            '2. Le shader relief est intégré aux scripts .gms ; aucune installation préalable de shader. Dans Global Mapper, utiliser File > Run Script > Main View.\n'
+            '3. Facultatif : cocher l’ouverture du projet .gmw (expérimental) et indiquer le chemin de Global Mapper.exe si nécessaire. Sauvegarder sa session avant ouverture.\n'
+            '4. Cliquer sur Exécuter. Laisser l’export décoché pour travailler uniquement dans QGIS.')
+        self.add_tab_help(info_tab, 'À propos',
+            'Utilité : consulter les auteurs, les sources, les licences, la documentation et les mises à jour.',
+            '1. Cliquer sur Brahim Jaziri ou Geomapia pour ouvrir leur site.\n'
+            '2. Ouvrir le guide français ou anglais pour les instructions détaillées.\n'
+            '3. Rechercher les mises à jour manuellement ou activer la vérification quotidienne via GitHub. Aucune installation automatique.\n'
+            '4. Consulter les limites scientifiques : le nDSM représente une différence d’altitude, pas une hauteur de végétation validée.')
+
+    def add_tab_help(self, tab, title, purpose, instructions):
+        """Aide au survol et consultable à la demande, sans traitement."""
+        content = purpose + '\n\nUtilisation :\n' + instructions
+        index = self.tabs.indexOf(tab)
+        self.tabs.setTabToolTip(index, content)
+        button = QPushButton('ⓘ  Utilité et utilisation')
+        button.setToolTip(content)
+        button.setAccessibleName('Aide — ' + title)
+        button.clicked.connect(lambda checked=False: QMessageBox.information(
+            self, 'Geomapia Terrain — ' + title, content))
+        layout = tab.layout()
+        if isinstance(layout, QFormLayout):
+            layout.insertRow(0, button)
+        else:
+            layout.insertWidget(0, button)
 
     def update_draw_preview(self, *args):
         if self.draw_tool is not None or self.busy: return
@@ -456,7 +493,7 @@ class TerrainDialog(QDialog):
             if not (self.exact.isChecked() if mode==1 else self.file_exact.isChecked()): poly=None
         else: return None,None,None,0
         if not crs.isValid() or rect.isEmpty(): raise RuntimeError('Emprise ou SCR invalide.')
-        # L'emprise WGS84 fournit un identifiant CRS stable au Processing provider.
+        # Emprise WGS84 pour la recherche des tuiles STAC.
         transform=QgsCoordinateTransform(crs,wgs,project)
         rect=transform.transformBoundingBox(rect)
         if rect.width()>180 or rect.yMinimum() < -60 or rect.yMaximum()>84: raise RuntimeError('Emprise hors limites prises en charge (antiméridien ou latitude).')
@@ -506,8 +543,20 @@ class TerrainDialog(QDialog):
             self.estimate_button.setEnabled(True); self.close_button.setEnabled(True)
 
     def run_job(self):
+        # Restore the error policy of the surrounding QGIS session.
+        previous = gdal.GetUseExceptions()
+        try:
+            if not previous:
+                gdal.UseExceptions()
+            return self._process_job()
+        finally:
+            if not previous:
+                gdal.DontUseExceptions()
+
+    def _process_job(self):
         roles=self.roles()
         if not roles: raise RuntimeError('Choisir au moins un produit ou raster.')
+        if not self.folder.text().strip(): raise RuntimeError('Choisir un dossier de destination existant.')
         base=Path(self.folder.text().strip()).expanduser()
         if not base.is_dir(): raise RuntimeError('Choisir un dossier de destination existant.')
         relief=SHADER_RELIEF
@@ -521,61 +570,27 @@ class TerrainDialog(QDialog):
             volume=self.estimated_volume(area,roles)
             if shutil.disk_usage(base).free < max(volume*4,100)*1e6: raise RuntimeError('Espace libre insuffisant pour les résultats et fichiers temporaires.')
             if QMessageBox.question(self,'Confirmer l’extraction',f'{area:.1f} km² (rectangle) ; {volume:.1f} Mo bruts estimés (hors vecteur). Continuer ?',QMessageBox.Yes|QMessageBox.No,QMessageBox.Yes)!=QMessageBox.Yes: return
-            alg=QgsApplication.processingRegistry().algorithmById(ALG)
-            if alg is None: raise RuntimeError('Installer et activer GEM-15 Elevation Downloader 0.2.0 : '+DEPENDENCY)
-            required={'EXTENT','PRODUCTS',*['OUTPUT_'+r.upper() for r in roles]}
-            available={p.name() for p in alg.parameterDefinitions()}
-            if not required.issubset(available): raise RuntimeError('Interface de téléchargement incompatible : '+', '.join(sorted(available)))
-            polygon_key=polygon_parameter(alg) if poly else None
         folder=base/('Geomapia_Terrain_'+datetime.now().strftime('%Y%m%d_%H%M%S_%f')); folder.mkdir()
         self.job_folder=folder
-        paths={}; gdal.UseExceptions()
+        paths={}; acquisition_warnings=[]
         if mode!=4:
-            params={'PRODUCTS':[ROLES.index(r) for r in roles]}
-            context=QgsProcessingContext(); context.setProject(QgsProject.instance())
-            if poly:
-                context.temporaryLayerStore().addMapLayer(poly); params[polygon_key]=poly.id()
-            else: params['EXTENT']=extent_string(rect,crs)
-            for r in roles: params['OUTPUT_'+r.upper()]=str(folder/(r+'.tif'))
-            progress=QProgressDialog('Téléchargement GEM-15…','Annuler',0,100,self)
-            progress.setWindowModality(Qt.WindowModal); progress.setMinimumDuration(0); progress.setAutoClose(False); progress.setAutoReset(False)
-            feedback=QgsProcessingFeedback()
-            cancel_slot=feedback.cancel
-            progress.canceled.connect(cancel_slot)
-            def update_progress(value):
-                progress.setValue(max(0,min(100,int(value))))
-            feedback.progressChanged.connect(update_progress)
-            progress.show(); QCoreApplication.processEvents()
+            progress=QProgressDialog('Acquisition directe GEM-15…','Annuler',0,100,self)
+            progress.setWindowModality(Qt.WindowModal); progress.setMinimumDuration(0)
+            progress.setAutoClose(False); progress.setAutoReset(False); progress.show()
+            def update_progress(value,message):
+                progress.setLabelText(message); progress.setValue(int(value))
+                QCoreApplication.processEvents()
+                return not progress.wasCanceled()
             error_text=''
-            canceled=False
             try:
-                if feedback.isCanceled():
-                    raise RuntimeError('Extraction annulée avant le démarrage.')
-                result=processing.run(ALG,params,context=context,feedback=feedback)
+                paths,acquisition_warnings=acquire(rect,poly,roles,folder,update_progress)
             except Exception:
-                error_text=traceback.format_exc()
-                raise
+                error_text=traceback.format_exc(); raise
             finally:
-                # Qt closeEvent emits canceled even for a programmatic close.
-                # Capture the real state first, then disconnect and hide.
-                canceled=feedback.isCanceled()
-                feedback.progressChanged.disconnect(update_progress)
-                progress.canceled.disconnect(cancel_slot)
-                progress.hide()
-                progress.deleteLater()
-                try:
-                    log=feedback.textLog()
-                    (folder/'Journal_extraction.txt').write_text(
-                        'Geomapia Terrain 1.0.0\n'
-                        + 'Annulation réelle : '+str(canceled)+'\n'
-                        + 'Algorithme : '+ALG+'\n\n'+log+'\n'+error_text,
-                        encoding='utf-8')
-                except Exception:
-                    traceback.print_exc()
-            if canceled:
-                raise RuntimeError('Extraction annulée. Les fichiers partiels éventuels sont dans '+str(folder))
-            for r in roles:
-                p=Path(result.get('OUTPUT_'+r.upper()) or params['OUTPUT_'+r.upper()]); paths[r]=ensure_float(p,r,folder,self)
+                progress.hide(); progress.deleteLater()
+                (folder/'Journal_extraction.txt').write_text(
+                    'Geomapia Terrain '+installed_version()+' — '+REVISION+'\n'
+                    +'Acquisition directe STAC/COG/GDAL\n'+error_text+'\n'+'\n'.join(acquisition_warnings),encoding='utf-8')
         else:
             originals=[Path(self.local[r].currentText().strip()).expanduser().resolve() for r in roles]
             if len(set(originals))!=len(originals): raise RuntimeError('Un même fichier source a été attribué à plusieurs produits.')
@@ -589,9 +604,9 @@ class TerrainDialog(QDialog):
             raise RuntimeError('Métadonnées à vérifier. Les fichiers sont conservés dans '+str(folder))
         scripts={r:write_gms(folder,paths,r) for r in roles} if self.export.isChecked() else {}
         visible=self.visible.currentText() if self.visible.currentText() in roles else roles[0]
-        notes=['Geomapia Terrain 1.0.0','https://geomapia.tn','Acquisition : GEM-15 Elevation Downloader — Pedro Branco',DEPENDENCY,'This dataset is produced by Google — CC BY 4.0.',DATA,'Les rasters locaux réutilisés ne sont pas copiés. Ne pas déplacer les fichiers.','nDSM : hauteur relative expérimentale, pas une mesure validée de chaque arbre.','Rendu QGIS : '+self.style.currentText(), 'Hypsométrie : '+self.palette_mode.currentText(), 'En mode adaptatif, échelle propre à chaque DTM/DSM ; ne pas comparer les couleurs entre rasters.', *(['Export Global Mapper : .gms via File > Run Script > Main View ; .gmw expérimental.', 'Shader relief : '+relief] if scripts else ['Export Global Mapper non demandé.']), *[f'{r}: {p}' for r,p in paths.items()]]
+        notes=['Geomapia Terrain '+installed_version(),'https://geomapia.tn',*(['Rasters locaux fournis par l’utilisateur. Vérifier leurs sources et licences. Ne pas déplacer les fichiers réutilisés.'] if mode==4 else ['Acquisition directe GEM-15 via STAC/COG/GDAL', 'Révision : '+REVISION,'This dataset is produced by Google. CC BY 4.0 — https://creativecommons.org/licenses/by/4.0/',DATA]),'nDSM : hauteur relative expérimentale, pas une mesure validée de chaque arbre.','Rendu QGIS : '+self.style.currentText(), 'Hypsométrie : '+self.palette_mode.currentText(), 'En mode adaptatif, échelle propre à chaque DTM/DSM ; ne pas comparer les couleurs entre rasters.', *(['Export Global Mapper : .gms via File > Run Script > Main View ; .gmw expérimental.', 'Shader relief : '+relief] if scripts else ['Export Global Mapper non demandé.']), *[f'{r}: {p}' for r,p in paths.items()]]
         (folder/'LISEZ_MOI.txt').write_text('\n'.join(notes),encoding='utf-8')
-        warnings=[]
+        warnings=list(acquisition_warnings)
         vector_layer=None
         if self.vectorize.isChecked() and 'nDSM' in paths:
             progress=QProgressDialog('Vectorisation et statistiques nDSM…','Annuler',0,100,self)
@@ -609,10 +624,47 @@ class TerrainDialog(QDialog):
                 with (folder/'Journal_extraction.txt').open('a',encoding='utf-8') as f: f.write('\nVectorisation :\n'+traceback.format_exc())
             finally:
                 progress.hide(); progress.deleteLater()
+        point_rows=[]; point_paths={}
+        if self.raster_stats.isChecked() or self.show_points.isChecked():
+            progress=QProgressDialog('Statistiques des modèles altimétriques…','Annuler',0,100,self)
+            progress.setWindowModality(Qt.WindowModal); progress.setMinimumDuration(0)
+            progress.setAutoClose(False); progress.setAutoReset(False); progress.show()
+            def stats_progress(value,role):
+                progress.setLabelText('Statistiques '+role+'…'); progress.setValue(int(100*value))
+                QCoreApplication.processEvents()
+                if progress.wasCanceled(): raise RuntimeError('Statistiques annulées.')
+            try:
+                counts=None
+                if vector_layer is not None:
+                    counts={}
+                    request=QgsFeatureRequest().setFlags(QgsFeatureRequest.NoGeometry)
+                    for feature in vector_layer.getFeatures(request):
+                        k=int(feature['classe_id']); counts[k]=counts.get(k,0)+1
+                csv_path,html_path,errors=write_reports(paths,folder,mode==4,counts,stats_progress,points_out=point_rows)
+                warnings.extend('Statistiques : '+e for e in errors)
+                with (folder/'LISEZ_MOI.txt').open('a',encoding='utf-8') as f:
+                    f.write(f'\nStatistiques des rasters (NoData exclus) :\n{csv_path}\n{html_path}\n')
+            except Exception as exc:
+                warnings.append('Statistiques : '+str(exc)+' ; rasters conservés.')
+                with (folder/'Journal_extraction.txt').open('a',encoding='utf-8') as f: f.write('\nStatistiques :\n'+traceback.format_exc())
+            finally:
+                progress.hide(); progress.deleteLater()
+        if self.show_points.isChecked():
+            try:
+                point_paths,skipped=export_points(point_rows,folder)
+                if skipped: warnings.append(f'Points remarquables : {skipped} points non cartographiés (coordonnées WGS84 indisponibles ou invalides).')
+                if not point_paths: warnings.append('Points remarquables : aucun point géoréférencé disponible.')
+                else:
+                    with (folder/'LISEZ_MOI.txt').open('a',encoding='utf-8') as f:
+                        f.write('\nPoints remarquables : GeoJSON WGS84, sommets et minima topographiques locaux non vérifiés, catégories coïncidentes regroupées par cellule.\n'+'\n'.join(str(p) for p in point_paths.values())+'\n')
+            except Exception as exc:
+                warnings.append('Points remarquables : '+str(exc)+' ; rasters et rapports conservés.')
+                traceback.print_exc()
         if self.load_qgis.isChecked():
             project=QgsProject.instance(); group=project.layerTreeRoot().insertGroup(0,folder.name); current=None
             for r in roles:
-                layer=QgsRasterLayer(str(paths[r]),'GEM-15 '+r)
+                prefix='Local ' if mode==4 else 'GEM-15 '
+                layer=QgsRasterLayer(str(paths[r]),prefix+r)
                 if not layer.isValid(): raise RuntimeError('QGIS ne peut pas charger '+str(paths[r]))
                 shade=None
                 if r=='nDSM':
@@ -625,7 +677,7 @@ class TerrainDialog(QDialog):
                             f.write(f'\n{r} : altitude réelle {limits[0]:.3f} à {limits[1]:.3f} m ; ombrage persistant.')
                     except Exception as exc:
                         warnings.append(r+' : style relief non appliqué ('+str(exc)+'). Raster conservé.'); traceback.print_exc()
-                sub=group.addGroup('GEM-15 '+r) if shade is not None else group
+                sub=group.addGroup(prefix+r) if shade is not None else group
                 if shade is not None:
                     project.addMapLayer(shade,False); shnode=sub.addLayer(shade)
                     shnode.setExpanded(False)
@@ -648,7 +700,18 @@ class TerrainDialog(QDialog):
                 idx=next((i for i,n in enumerate(group.children()) if n.itemVisibilityChecked()),0)
                 group.setIsMutuallyExclusive(True,idx)
             if current:
-                canvas=self.iface.mapCanvas(); rect=QgsCoordinateTransform(current.crs(),canvas.mapSettings().destinationCrs(),project).transformBoundingBox(current.extent()); canvas.setExtent(rect); canvas.refresh(); self.iface.setActiveLayer(current)
+                canvas=self.iface.mapCanvas(); rect=QgsCoordinateTransform(current.crs(),canvas.mapSettings().destinationCrs(),project).transformBoundingBox(current.extent())
+                if point_paths:
+                    # Keep symbols and altitude labels visible at the raster edges.
+                    rect.scale(1.25)
+                canvas.setExtent(rect); canvas.refresh(); self.iface.setActiveLayer(current)
+        if point_paths:
+            try:
+                warnings.extend(load_points(point_paths,folder,visible))
+                self.iface.mapCanvas().refresh()
+            except Exception as exc:
+                warnings.append('Affichage des points : '+str(exc)+' ; GeoJSON conservés.')
+                traceback.print_exc()
         launch_msg=''
         if scripts and self.launch.isChecked():
             workspace=scripts[visible].with_suffix('.gmw')

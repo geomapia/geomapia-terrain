@@ -2,12 +2,12 @@
 name=Geomapia Terrain
 qgisMinimumVersion=3.38
 qgisMaximumVersion=3.99
-version=1.0.0
+version=1.1.0
 description=Extraction GEM-15, relief et hauteurs relatives dans QGIS
-about=Première version publique. Acquisition via GEM-15 Elevation Downloader 0.2.0 (Pedro Branco), à installer et activer pour télécharger. Geomapia Shader : hypsométrie absolue ou adaptative, ombrage et hauteurs relatives. Dessin interactif de polygones et rectangles. Vectorisation nDSM facultative avec statistiques zonales et superficies. Export Global Mapper facultatif. Le mode local ne nécessite pas le téléchargeur.
+about=Acquisition directe GEM-15 via STAC/COG/GDAL, sans extension tierce. Geomapia Shader : hypsométrie absolue ou adaptative, ombrage et hauteurs relatives. Dessin interactif de polygones et rectangles. Vectorisation nDSM facultative avec statistiques zonales et superficies. Statistiques raster CSV/HTML indépendantes de la vectorisation. Export Global Mapper facultatif. Mode local disponible.
 author=Geomapia - Brahim Jaziri
 email=
-homepage=https://geomapia.tn
+homepage=https://geomapia.tn/logiciels.html
 repository=https://github.com/geomapia/geomapia-terrain
 tracker=https://github.com/geomapia/geomapia-terrain/issues
 category=Raster
@@ -15,6 +15,6 @@ icon=icon.png
 experimental=False
 deprecated=False
 hasProcessingProvider=False
-tags=terrain,elevation,gem15,dtm,dsm,global mapper
+tags=terrain,elevation,gem15,dtm,dsm,ndsm,global mapper
 
-changelog=Première version publique : acquisition GEM-15, dessin interactif, Geomapia Shader, vectorisation nDSM avec statistiques et superficies, export Global Mapper facultatif et notifications de mise à jour.
+changelog=Acquisition directe de GEM-15 v1.1 sans extension tierce, contrôle de couverture, rapports CSV et HTML indépendants de la vectorisation, extrema et points étiquetés en GeoJSON, aide par onglet.

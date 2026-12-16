@@ -117,7 +117,7 @@ def build_relief(source, folder, role, style='standard', palette_mode='absolute'
             ob.WriteArray(a,x,y)
     ob.FlushCache(); ob=None; out.FlushCache(); out=None; b=None; ds=None
     color=source
-    color.setName('GEM-15 '+role+' — Hypsométrie '+('locale' if palette_mode=='adaptive' else 'absolue')+' (m)')
+    color.setName(source.name()+' — Hypsométrie '+('locale' if palette_mode=='adaptive' else 'absolue')+' (m)')
     shade=QgsRasterLayer(path,'Ombrage — '+role,'gdal')
     if not color.isValid() or not shade.isValid():
         raise RuntimeError('Impossible de charger les représentations.')

@@ -1,8 +1,10 @@
-Geomapia Terrain — 1.0.0
+Geomapia Terrain — 1.1.0
 Conception scientifique et fonctionnelle : Brahim Jaziri / Geomapia (2026).
+https://brahimjaziri.jimdofree.com/
+https://geomapia.tn/
 Contributions originales du projet : GPL-2.0-or-later, sous réserve de titularité des droits. Voir LICENSE.
-Code source du téléchargeur tiers non inclus.
-GEM-15 Elevation Downloader : Pedro Branco, https://github.com/ColdLabs/qgis-gem15-elevation
+Moteur direct STAC/COG/GDAL du projet ; aucun code du téléchargeur tiers inclus.
+Remerciements au projet GEM-15 Elevation Downloader (utilisé dans la première diffusion et comme référence de comparaison) : Pedro Branco, https://github.com/ColdLabs/qgis-gem15-elevation
 Données : This dataset is produced by Google. CC BY 4.0 — https://creativecommons.org/licenses/by/4.0/
 Produit GEM-15 : https://developers.google.com/earth-engine/datasets/catalog/projects_climate-and-sustainability_assets_gem-15_v1_1
 Les données peuvent être découpées, converties ou utilisées pour des dérivés (ombrage, nDSM).

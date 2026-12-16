@@ -161,7 +161,7 @@ def polygonize_height(source, folder, progress=None):
         layer=None; ds=None; zb=None; zones=None; cb=None; classified=None; mask=None; band=None; src=None
         # Do not retain incomplete vector results, but never remove source rasters.
         if temp.exists(): temp.unlink()
-    result = QgsVectorLayer(str(output)+'|layername=ndsm_classes','GEM-15 nDSM — polygones','ogr')
+    result = QgsVectorLayer(str(output)+'|layername=ndsm_classes','nDSM — polygones','ogr')
     if not result.isValid(): raise RuntimeError('GeoPackage créé mais non lisible par QGIS : '+str(output))
     categories=[]
     for k,(color,label) in enumerate(zip(COLORS,LABELS),1):

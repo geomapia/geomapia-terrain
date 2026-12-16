@@ -1,6 +1,16 @@
 # Historique public
 
-## 1.0.0 — première version publique préparée
+## 1.1.0 — 16 décembre 2026
+
+- Accès direct au catalogue STAC et aux COG de Google GEM-15 v1.1, sans extension tierce. Le mode local reste utilisable hors ligne.
+- Nouvelle tentative ciblée en cas de lecture incomplète d’un bloc TIFF distant.
+- Grille UTM commune, contrôle de couverture par produit et nettoyage des fichiers d’acquisition en cas d’échec.
+- Rapports Statistiques_Geomapia.csv et Statistiques_Geomapia.html pour les trois modèles, avec classes, histogrammes, courbe hypsométrique du MNT et commentaires calculés localement.
+- Points extrêmes, dénivellation et candidats topographiques locaux du MNT sur huit voisins. Export GeoJSON et QML avec étiquettes en mètres. Marge de cadrage pour les points proches des bords.
+- Aides dans les quatre onglets, guides français et anglais et liens vers les auteurs.
+- Contrôle des unités verticales déclarées à l’import, distinction des sources locales et rétablissement du mode d’erreur GDAL en fin de traitement.
+
+## 1.0.0 — 15 décembre 2026
 
 Première version publique : acquisition GEM-15, dessin interactif, Geomapia Shader, vectorisation nDSM avec statistiques et superficies, export Global Mapper facultatif et notifications de mise à jour.
 
@@ -27,7 +37,7 @@ Issue de la version interne 1.3.1. Les numéros ci-dessous concernent uniquement
 - Superficie et estimation du volume ; contour exact par défaut.
 - Moteur d’acquisition, vectorisation nDSM, styles et export conservés.
 
-## 1.1.0 — 15 décembre 2026
+## 1.1.0 interne — 15 décembre 2026
 - Vectorisation facultative du nDSM en GeoPackage, style QML catégorisé et palette commune raster/vecteur.
 - Exclusion des NoData ; connexité 4 ; conservation du raster ; limite de 12 millions de pixels.
 

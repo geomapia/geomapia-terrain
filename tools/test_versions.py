@@ -1,4 +1,4 @@
-"""Tests hors QGIS. Usage : python test_versions.py Geomapia_Terrain_1.0.0_Public.zip"""
+"""Tests hors QGIS. Usage : python test_versions.py geomapia_terrain.1.1.0.zip"""
 import sys, zipfile, unittest, copy
 from types import ModuleType
 from pathlib import Path

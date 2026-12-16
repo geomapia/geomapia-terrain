@@ -1,19 +1,16 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 # -*- coding: utf-8 -*-
-"""Passerelle QGIS / GEM-15 Elevation Downloader / Global Mapper 22.
+"""Passerelle QGIS / Global Mapper 22.
 Exécuter depuis l'éditeur de la console Python de QGIS.
 """
 from pathlib import Path
 from datetime import datetime
 import os
 import math
-from qgis.core import QgsApplication, QgsProject, QgsRasterLayer
 from qgis.PyQt.QtWidgets import QFileDialog, QInputDialog, QMessageBox
 from osgeo import gdal
-import processing
 from .relief import PALETTE, LUMINOSITE
 
-ALG = 'gem15elevation:download'
 SHADER_RELIEF = 'Geomapia Shader'
 SHADER_HEIGHT = 'Geomapia Shader - Height'
 ROLES = ('DTM', 'DSM', 'nDSM')
@@ -45,6 +42,12 @@ def quote(path):
     return '"' + str(path).replace('\\', '/') + '"'
 
 
+def check_vertical_unit(band):
+    unit = (band.GetUnitType() or '').strip().lower()
+    if unit and unit not in ('m','metre','meter','metres','meters','mètre','mètres'):
+        raise RuntimeError('Unité verticale non métrique : convertir les valeurs en mètres avant import (' + unit + ').')
+
+
 def examine(path):
     ds = gdal.Open(str(path), gdal.GA_ReadOnly)
     if ds is None:
@@ -61,6 +64,7 @@ def examine(path):
                 gt=ds.GetGeoTransform(), srs=ds.GetSpatialRef(),
                 nodata=b.GetNoDataValue(),
                 scale=b.GetScale(), offset=b.GetOffset())
+    check_vertical_unit(b)
     if b.GetScale() not in (None, 1.0) or b.GetOffset() not in (None, 0.0):
         raise RuntimeError(f'{path}: échelle/offset non triviaux; conversion manuelle nécessaire.')
     print(f'{path}: {info["bands"]} bande(s), {gdal.GetDataTypeName(b.DataType)}, '
@@ -86,6 +90,7 @@ def ensure_float(path, role, folder, parent, force_copy=False):
         idx = int(choice.split(':', 1)[0])
         src = gdal.Open(str(path))
         b = src.GetRasterBand(idx)
+        check_vertical_unit(b)
         if b.DataType == gdal.GDT_Byte or b.GetScale() not in (None, 1.0) or b.GetOffset() not in (None, 0.0):
             raise RuntimeError('La bande choisie nécessite une vérification supplémentaire.')
         src = None
