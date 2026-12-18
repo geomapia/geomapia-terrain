@@ -1,4 +1,15 @@
-# Historique public
+# Geomapia Terrain
+
+### Version 1.2.0 — Internationalisation
+
+- Interface française et anglaise.
+- Détection automatique de la langue de QGIS.
+- Sélection manuelle de la langue.
+- Rapports HTML bilingues.
+- Traduction des messages, statistiques et légendes.
+- Préservation des fonctionnalités de la version précédente.
+
+**English.** French and English interface with automatic detection of the QGIS user interface language, a persistent manual override and localized reports, messages, statistics and legends. All 1.1.0 processing retained.
 
 ## 1.1.0 — 16 décembre 2026
 

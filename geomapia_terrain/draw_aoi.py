@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Interactive AOI capture in the canvas CRS; no editing of project layers."""
+from .language import tr as _t
 from qgis.PyQt.QtCore import Qt, QTimer, pyqtSignal
 from qgis.PyQt.QtGui import QColor, QCursor
 from qgis.core import QgsGeometry, QgsPointXY, QgsRectangle, QgsWkbTypes
@@ -45,7 +46,7 @@ class DrawAOI(QgsMapTool):
 
     def _check_crs(self):
         if self._canvas.mapSettings().destinationCrs() != self.crs:
-            self.notice.emit('SCR de la carte modifié : recommencer le tracé.')
+            self.notice.emit(_t('gt187'))
             self.cancel()
             return False
         return True
@@ -103,7 +104,7 @@ class DrawAOI(QgsMapTool):
             return
         geom = self._geometry(self.points)
         if geom.isEmpty() or geom.area() <= 0 or not geom.isGeosValid():
-            self.notice.emit('Tracé invalide ou incomplet. Retour arrière pour corriger ; Échap pour recommencer.')
+            self.notice.emit(_t('gt189'))
             if self.shape == 'rectangle':
                 self.points = []
                 self._preview([])

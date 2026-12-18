@@ -1,0 +1,26 @@
+<?xml version='1.0' encoding='utf-8'?>
+<plugins>
+  <pyqgis_plugin name="Geomapia Terrain" version="1.2.0">
+    <description>Download Google GEM-15 elevation data or use local rasters to map terrain, hillshade and relative heights.</description>
+    <about>Create terrain and surface maps, relative height classes, local extrema, vector layers and CSV/HTML reports. Requires QGIS 3.38–3.x with NumPy and GDAL/OGR/OSR. Local processing works offline. Direct acquisition requires Internet access to Google Cloud Storage via STAC and GDAL HTTPS range requests. No Google account or additional QGIS plugin is required. Optional Global Mapper integration requires separately licensed software on Windows to open projects. GitHub checks are enabled by default and can be disabled in About. Updates require manual installation. French and English interface and reports. Global Mapper is optional.</about>
+    <author_name>Geomapia - Brahim Jaziri</author_name>
+    <version>1.2.0</version>
+    <qgis_minimum_version>3.38</qgis_minimum_version>
+    <qgis_maximum_version>3.99</qgis_maximum_version>
+    <homepage>https://geomapia.tn/logiciels.html</homepage>
+    <file_name>geomapia_terrain.1.2.0.zip</file_name>
+    <download_url>https://github.com/geomapia/geomapia-terrain/releases/download/v1.2.0/geomapia_terrain.1.2.0.zip</download_url>
+    <icon>https://geomapia.tn/assets/geomapia-terrain/logo.png</icon>
+    <repository>https://github.com/geomapia/geomapia-terrain</repository>
+    <tracker>https://github.com/geomapia/geomapia-terrain/issues</tracker>
+    <tags>terrain,elevation,gem15,dtm,dsm,ndsm,global mapper</tags>
+    <category>Raster</category>
+    <experimental>False</experimental>
+    <deprecated>False</deprecated>
+    <server>False</server>
+    <create_date>2026-12-15</create_date>
+    <update_date>2026-12-18</update_date>
+    <changelog>1.2.0 - French and English interface, automatic QGIS language detection, manual language selection, localized reports, messages, statistics and legends. Existing 1.1.0 processing preserved.
+1.1.0 - Direct GEM-15 acquisition, raster reports and labelled terrain features.</changelog>
+  </pyqgis_plugin>
+</plugins>

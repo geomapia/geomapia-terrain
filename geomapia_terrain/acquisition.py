@@ -3,6 +3,7 @@
 """Direct GEM-15 v1.1 acquisition; Google COG/STAC, no external QGIS plugin.
 Native nearest-neighbour grid, nominal tile priority.
 """
+from .language import tr as _t
 import json
 import math
 import re
@@ -19,7 +20,7 @@ from osgeo import gdal, ogr, osr
 BASE = 'https://storage.googleapis.com/climate-and-sustainability/gem-15_v1.1.0/'
 COLLECTION = BASE + 'stac/gem-15/collection.json'
 RES, ND, MAX_PIXELS = 15.0, -9999.0, 13_000_000
-REVISION = '1.1.0'
+REVISION = '1.2.0'
 
 
 def require(ok, message):
@@ -50,7 +51,7 @@ def tile_bbox(name):
 
 
 def srs(epsg):
-    s=osr.SpatialReference(); require(s.ImportFromEPSG(int(epsg))==0,'SCR invalide')
+    s=osr.SpatialReference(); require(s.ImportFromEPSG(int(epsg))==0,_t('gt006'))
     s.SetAxisMappingStrategy(osr.OAMS_TRADITIONAL_GIS_ORDER)
     return s
 
@@ -61,39 +62,39 @@ def native_srs(ds):
 
 
 def get_json(url, tick):
-    require(url.startswith(BASE),'URL STAC hors source officielle')
+    require(url.startswith(BASE),_t('gt007'))
     for i in range(3):
         tick()
         try:
-            with urlopen(Request(url,headers={'User-Agent':'Geomapia-Terrain/1.1.0'}),timeout=25) as f:
-                require(f.geturl().startswith(BASE),'Redirection hors source officielle')
+            with urlopen(Request(url,headers={'User-Agent':'Geomapia-Terrain/1.2.0'}),timeout=25) as f:
+                require(f.geturl().startswith(BASE),_t('gt010'))
                 return json.load(f)
         except HTTPError as e:
             if e.code not in (408,429,500,502,503,504) or i==2:
-                raise RuntimeError(f'Catalogue GEM-15 : HTTP {e.code} ({url})') from e
+                raise RuntimeError(_t('gt011', e.code, url)) from e
         except (URLError,TimeoutError,OSError) as e:
-            if i==2: raise RuntimeError(f'Catalogue GEM-15 inaccessible : {e}') from e
+            if i==2: raise RuntimeError(_t('gt012', e)) from e
         for _ in range(5*(i+1)): tick(); time.sleep(.2)
 
 
 def discover(bbox,tick):
     items=[]; seen=set(); collection=get_json(COLLECTION,tick)
-    require(collection.get('id')=='gem-15','Collection STAC inattendue')
+    require(collection.get('id')=='gem-15',_t('gt015'))
     for link in collection['links']:
         if link.get('rel')!='child': continue
         name=link.get('title') or link['href'].rstrip('/').split('/')[-2]
         bounds=group_bbox(name)
-        require(bounds is not None,'Identifiant de groupe STAC non reconnu : '+name)
+        require(bounds is not None,_t('gt021')+name)
         if not intersects(bbox,bounds): continue
         url=urljoin(COLLECTION,link['href']); cat=get_json(url,tick)
         for l in cat['links']:
             if l.get('rel')!='item': continue
             name=l.get('title') or l['href'].rsplit('/',1)[-1].split('.')[0]
             bounds=tile_bbox(name)
-            require(bounds is not None,'Identifiant de tuile STAC non reconnu : '+name)
+            require(bounds is not None,_t('gt023')+name)
             if not intersects(bbox,bounds): continue
             item=get_json(urljoin(url,l['href']),tick)
-            require(item.get('id')=='gem-15_'+name,'Identifiant STAC inattendu')
+            require(item.get('id')=='gem-15_'+name,_t('gt025'))
             if intersects(bbox,item['bbox']) and item['id'] not in seen:
                 seen.add(item['id']); items.append(item)
     return sorted(items,key=lambda a:a['id'])
@@ -108,8 +109,8 @@ def rectangle(bounds):
 def project_geom(g,source,target,segment=None):
     g=g.Clone(); g.FlattenTo2D()
     if segment: g.Segmentize(segment)
-    require(g.Transform(osr.CoordinateTransformation(source,target))==0,'Transformation de géométrie impossible')
-    require(not g.IsEmpty(),'Géométrie vide après transformation')
+    require(g.Transform(osr.CoordinateTransformation(source,target))==0,_t('gt027'))
+    require(not g.IsEmpty(),_t('gt028'))
     return g
 
 
@@ -117,10 +118,10 @@ def mask(geoms,gt,shape,target):
     h,w=shape; v=(ogr.GetDriverByName('MEM') or ogr.GetDriverByName('Memory')).CreateDataSource('mask')
     layer=v.CreateLayer('zone',target,ogr.wkbUnknown)
     for geom in geoms:
-        f=ogr.Feature(layer.GetLayerDefn()); f.SetGeometry(geom); require(layer.CreateFeature(f)==0,'Masque : entité invalide'); f=None
+        f=ogr.Feature(layer.GetLayerDefn()); f.SetGeometry(geom); require(layer.CreateFeature(f)==0,_t('gt033')); f=None
     ds=gdal.GetDriverByName('MEM').Create('',w,h,1,gdal.GDT_Byte)
     ds.SetGeoTransform(gt); ds.SetProjection(target.ExportToWkt()); ds.GetRasterBand(1).Fill(0)
-    require(gdal.RasterizeLayer(ds,[1],layer,burn_values=[1])==0,'Rasterisation du masque impossible')
+    require(gdal.RasterizeLayer(ds,[1],layer,burn_values=[1])==0,_t('gt034'))
     return ds.ReadAsArray().astype(bool)
 
 
@@ -141,19 +142,19 @@ def fetch(item,role,gt,shape,target,tick):
 
 def _read_cog(item,role,gt,shape,target,tick):
     asset=item['assets'][role]; href=asset['href']
-    require(href.startswith(BASE),'COG hors source officielle')
-    require(asset['raster:bands'][0]['name']==role,'Bande principale inattendue')
+    require(href.startswith(BASE),_t('gt041'))
+    require(asset['raster:bands'][0]['name']==role,_t('gt044'))
     ds=single=warped=None; name='/vsimem/geomapia_'+uuid.uuid4().hex+'.vrt'
     try:
         tick(); ds=gdal.Open('/vsicurl/'+href,gdal.GA_ReadOnly)
-        require(ds is not None,'COG inaccessible')
+        require(ds is not None,_t('gt047'))
         t=asset['proj:transform']; native_gt=(t[2],t[0],t[1],t[5],t[3],t[4])
-        require(np.allclose(ds.GetGeoTransform(),native_gt,rtol=0,atol=1e-7),'Grille différente du STAC')
-        require(np.allclose([t[0],t[1],t[3],t[4]],[RES,0,0,-RES],rtol=0,atol=1e-8),'Résolution native inattendue')
-        require(native_srs(ds).IsSame(srs(asset['proj:epsg'])),'SCR natif différent du STAC')
-        require([ds.RasterYSize,ds.RasterXSize]==list(asset['proj:shape']),'Dimensions différentes du STAC')
-        b=ds.GetRasterBand(1); require(b.GetScale() in (None,1.0) and b.GetOffset() in (None,0.0),'Échelle/offset non triviaux'); b=None
-        single=gdal.Translate(name,ds,format='VRT',bandList=[1]); require(single is not None,'Bande 1 inaccessible')
+        require(np.allclose(ds.GetGeoTransform(),native_gt,rtol=0,atol=1e-7),_t('gt049'))
+        require(np.allclose([t[0],t[1],t[3],t[4]],[RES,0,0,-RES],rtol=0,atol=1e-8),_t('gt050'))
+        require(native_srs(ds).IsSame(srs(asset['proj:epsg'])),_t('gt052'))
+        require([ds.RasterYSize,ds.RasterXSize]==list(asset['proj:shape']),_t('gt054'))
+        b=ds.GetRasterBand(1); require(b.GetScale() in (None,1.0) and b.GetOffset() in (None,0.0),_t('gt055')); b=None
+        single=gdal.Translate(name,ds,format='VRT',bandList=[1]); require(single is not None,_t('gt057'))
         nd=single.GetRasterBand(1).GetNoDataValue(); nd=float('nan') if nd is None else nd
         h,w=shape; x,y=gt[0],gt[3]
         def cb(*_):
@@ -162,13 +163,13 @@ def _read_cog(item,role,gt,shape,target,tick):
         warped=gdal.Warp('',single,format='MEM',dstSRS=target.ExportToWkt(),outputBounds=(x,y-h*RES,x+w*RES,y),width=w,height=h,
             outputType=gdal.GDT_Float32,resampleAlg=gdal.GRA_NearestNeighbour,srcNodata=nd,dstNodata=ND,errorThreshold=0.0,overviewLevel='NONE',
             warpOptions=['INIT_DEST=NO_DATA','UNIFIED_SRC_NODATA=YES'],multithread=False,callback=cb)
-        tick(); require(warped is not None,'Extraction ou reprojection échouée')
-        require((warped.RasterYSize,warped.RasterXSize)==shape and native_srs(warped).IsSame(target),'Grille de sortie invalide')
-        require(np.allclose(warped.GetGeoTransform(),gt,rtol=0,atol=1e-7),'Origine de sortie invalide')
+        tick(); require(warped is not None,_t('gt062'))
+        require((warped.RasterYSize,warped.RasterXSize)==shape and native_srs(warped).IsSame(target),_t('gt063'))
+        require(np.allclose(warped.GetGeoTransform(),gt,rtol=0,atol=1e-7),_t('gt064'))
         a=warped.ReadAsArray().astype(np.float32,copy=False); a[~np.isfinite(a)|(a==ND)]=np.nan
         return a
     except Exception as e:
-        raise RuntimeError(f'Acquisition {item["id"]} / {role} : {e}') from e
+        raise RuntimeError(_t('gt065', item['id'], role, e)) from e
     finally:
         warped=single=ds=None; gdal.Unlink(name)
 
@@ -187,19 +188,19 @@ def select_pixels(a,b,inside,nominal,out_a,out_b,rank_a,rank_b,pair_rank,pair_a,
 
 def write_raster(path,a,gt,target,role,sources):
     h,w=a.shape; ds=gdal.GetDriverByName('GTiff').Create(str(path),w,h,1,gdal.GDT_Float32,options=['COMPRESS=DEFLATE','PREDICTOR=3','TILED=YES','BIGTIFF=IF_SAFER'])
-    require(ds is not None,'Création GeoTIFF impossible')
+    require(ds is not None,_t('gt071'))
     ds.SetGeoTransform(gt); ds.SetProjection(target.ExportToWkt())
     ds.SetMetadata({'SOURCE':'Google GEM-15 v1.1.0','GEM15_VERSION':'1.1','VERTICAL_DATUM':'EGM2008 (EPSG:3855)',
         'ATTRIBUTION':'This dataset is produced by Google.','LICENSE':'CC BY 4.0','PRODUCT':role,'SOURCE_URLS':json.dumps(sources),
         'RESAMPLING':'Nearest neighbour; common 15 m grid; nominal geographic tile priority; no overviews', 'GEOMAPIA_REVISION':REVISION})
     band=ds.GetRasterBand(1); band.SetNoDataValue(ND); band.SetDescription(role); band.SetUnitType('m')
     band.WriteArray(np.where(np.isfinite(a),a,ND).astype(np.float32)); band.FlushCache(); band=None; ds.FlushCache(); ds=None
-    ds=gdal.Open(str(path)); require(ds is not None and ds.RasterCount==1 and (ds.RasterYSize,ds.RasterXSize)==a.shape,'GeoTIFF illisible')
-    require(native_srs(ds).IsSame(target) and np.allclose(ds.GetGeoTransform(),gt,rtol=0,atol=1e-7),'GeoTIFF : grille invalide')
-    require(ds.GetRasterBand(1).GetNoDataValue()==ND,'GeoTIFF : NoData invalide')
+    ds=gdal.Open(str(path)); require(ds is not None and ds.RasterCount==1 and (ds.RasterYSize,ds.RasterXSize)==a.shape,_t('gt086'))
+    require(native_srs(ds).IsSame(target) and np.allclose(ds.GetGeoTransform(),gt,rtol=0,atol=1e-7),_t('gt087'))
+    require(ds.GetRasterBand(1).GetNoDataValue()==ND,_t('gt088'))
     for row in range(0,h,256):
         n=min(256,h-row); expect=np.where(np.isfinite(a[row:row+n]),a[row:row+n],ND).astype(np.float32)
-        require(np.array_equal(ds.ReadAsArray(0,row,w,n),expect),'GeoTIFF : valeurs différentes')
+        require(np.array_equal(ds.ReadAsArray(0,row,w,n),expect),_t('gt089'))
     ds=None
 
 
@@ -208,9 +209,9 @@ def acquire(rect,poly,roles,folder,progress):
     progress(percent, message) must return False to cancel. Outputs staged on same disk.
     """
     folder=Path(folder); stage=folder/('.gem15_'+uuid.uuid4().hex); stage.mkdir(); published=[]
-    pct=0; message='Catalogue GEM-15…'
+    pct=0; message=_t('gt091')
     def tick():
-        require(progress(pct,message) is not False,'Extraction annulée.')
+        require(progress(pct,message) is not False,_t('gt092'))
     def step(p,m):
         nonlocal pct,message
         pct,message=p,m; tick()
@@ -222,10 +223,10 @@ def acquire(rect,poly,roles,folder,progress):
         previous={k:gdal.GetThreadLocalConfigOption(k) for k in settings}
         for k,v in settings.items(): gdal.SetThreadLocalConfigOption(k,v)
         bbox=(rect.xMinimum(),rect.yMinimum(),rect.xMaximum(),rect.yMaximum())
-        require(-180<=bbox[0]<bbox[2]<=180 and -60<=bbox[1]<bbox[3]<=84,'Emprise hors limites prises en charge')
-        require(bbox[2]-bbox[0]<=180,'Antiméridien non pris en charge')
-        step(3,'Recherche des tuiles STAC…'); items=discover(bbox,tick)
-        require(items,'Aucune tuile dans le catalogue GEM-15 pour cette emprise.')
+        require(-180<=bbox[0]<bbox[2]<=180 and -60<=bbox[1]<bbox[3]<=84,_t('gt103'))
+        require(bbox[2]-bbox[0]<=180,_t('gt104'))
+        step(3,_t('gt105')); items=discover(bbox,tick)
+        require(items,_t('gt106'))
         cx=(bbox[0]+bbox[2])/2; cy=(bbox[1]+bbox[3])/2
         # Centre de zone UTM, en privilégiant la tuile native du centre si disponible.
         central=min(items,key=lambda i:((i['bbox'][0]+i['bbox'][2])/2-cx)**2+((i['bbox'][1]+i['bbox'][3])/2-cy)**2)
@@ -237,16 +238,16 @@ def acquire(rect,poly,roles,folder,progress):
             transform=QgsCoordinateTransform(poly.crs(),QgsCoordinateReferenceSystem('EPSG:'+str(epsg)),QgsProject.instance())
             geoms=[]
             for f in poly.getFeatures():
-                qg=QgsGeometry(f.geometry()); require(qg.transform(transform)==0,'Transformation du polygone impossible')
-                g=ogr.CreateGeometryFromWkb(bytes(qg.asWkb())); require(g is not None,'Polygone illisible'); g.FlattenTo2D(); geoms.append(g)
-            require(geoms,'Polygone vide')
+                qg=QgsGeometry(f.geometry()); require(qg.transform(transform)==0,_t('gt109'))
+                g=ogr.CreateGeometryFromWkb(bytes(qg.asWkb())); require(g is not None,_t('gt110')); g.FlattenTo2D(); geoms.append(g)
+            require(geoms,_t('gt111'))
         bounds=[g.GetEnvelope() for g in geoms]
         anchor=central['assets']['dtm']['proj:transform']; ax,ay=anchor[2],anchor[5]
         x0=ax+math.floor((min(b[0] for b in bounds)-ax)/RES)*RES; y0=ay+math.ceil((max(b[3] for b in bounds)-ay)/RES)*RES
         w=math.ceil((max(b[1] for b in bounds)-x0)/RES); h=math.ceil((y0-min(b[2] for b in bounds))/RES)
-        require(w>0 and h>0 and w*h<=MAX_PIXELS,'Grille trop grande : réduire la zone (13 millions de pixels maximum).')
+        require(w>0 and h>0 and w*h<=MAX_PIXELS,_t('gt112'))
         gt=(x0,RES,0.,y0,0.,-RES); shape=(h,w)
-        inside=mask(geoms,gt,shape,target); n=int(inside.sum()); require(n>0,'Zone trop petite pour un pixel de 15 m.')
+        inside=mask(geoms,gt,shape,target); n=int(inside.sum()); require(n>0,_t('gt113'))
         need_a='DTM' in roles or 'nDSM' in roles; need_b='DSM' in roles or 'nDSM' in roles
         both=need_a and need_b
         arr=lambda: np.full(shape,np.nan,np.float32)
@@ -260,7 +261,7 @@ def acquire(rect,poly,roles,folder,progress):
             a=b=None; sources[item['id']]={}
             for role,needed in [('dtm',need_a),('dsm',need_b)]:
                 if not needed: continue
-                step(10+int(65*done/total),f'Tuile {item["id"]} : {role.upper()}…')
+                step(10+int(65*done/total),_t('gt118', item['id'], role.upper()))
                 values=fetch(item,role,gt,shape,target,tick)
                 if role=='dtm': a=values
                 else: b=values
@@ -276,19 +277,19 @@ def acquire(rect,poly,roles,folder,progress):
         if 'DTM' in roles: products['DTM']=out_a
         if 'DSM' in roles: products['DSM']=out_b
         report={'revision':REVISION,'source':'Google GEM-15 v1.1.0','epsg':epsg,'resolution_m':RES,'dimensions':[w,h],
-                'pixels_zone':n,'tuiles':sources,'produits':{},'precaution':'nDSM : différence de modèles, pas une hauteur de végétation validée. Raccords et reprojections peuvent introduire des écarts.'}
+                'pixels_zone':n,'tuiles':sources,'produits':{},'precaution':_t('gt128')}
         warnings=[]
         for i,(role,a) in enumerate(products.items()):
-            step(78+int(17*i/len(products)),f'Écriture et contrôle {role}…')
+            step(78+int(17*i/len(products)),_t('gt129', role))
             valid=np.isfinite(a); count=int(valid.sum()); cov=100*count/n
-            require(count>0,f'{role} : aucune donnée valide. Aucun raster de cette extraction ne sera publié.')
+            require(count>0,_t('gt130', role))
             report['produits'][role]={'pixels_valides':count,'couverture_pct':cov,'min_m':float(a[valid].min()),'max_m':float(a[valid].max()),'ndsm_negatifs':int((valid&(a<0)).sum()) if role=='nDSM' else None}
-            if count<n: warnings.append(f'{role} : couverture {cov:.2f} % ; {n-count:,} pixels NoData conservés dans la zone.')
+            if count<n: warnings.append(_t('gt136', role, format(cov, '.2f'), format(n - count, ',')))
             write_raster(stage/(role+'.tif'),a,gt,target,role,sources)
         (stage/'rapport_acquisition.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf-8')
-        step(98,'Validation des fichiers…')
+        step(98,_t('gt139'))
         for f in stage.iterdir():
-            dest=folder/f.name; require(not dest.exists(),'Fichier de destination déjà présent'); f.replace(dest); published.append(dest)
+            dest=folder/f.name; require(not dest.exists(),_t('gt140')); f.replace(dest); published.append(dest)
         return {r:folder/(r+'.tif') for r in roles},warnings
     except Exception:
         for f in published: f.unlink(missing_ok=True)

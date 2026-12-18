@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Blockwise statistics on the original nDSM, by rasterized polygon ID."""
+from .language import tr as _t
 import numpy as np
 
 
@@ -15,7 +16,7 @@ class HeightStats:
 
     def add(self, ids, values):
         if self.mean is not None:
-            raise RuntimeError('Statistiques déjà finalisées.')
+            raise RuntimeError(_t('gt249'))
         if not len(ids):
             return
         # Unique IDs in the block avoid allocating full-length bincounts repeatedly.
@@ -27,7 +28,7 @@ class HeightStats:
 
     def finish_mean(self):
         if np.any(self.count[1:] == 0):
-            raise RuntimeError('Au moins un polygone ne contient aucun pixel valide.')
+            raise RuntimeError(_t('gt250'))
         self.mean = np.zeros_like(self.total)
         np.divide(self.total, self.count, out=self.mean, where=self.count > 0)
 
@@ -48,11 +49,11 @@ def checked_block(ids, values, classes, expected_class):
     """Require a pixel-for-pixel match between vector IDs and valid raster cells."""
     valid = classes != 0
     if np.any((ids != 0) != valid):
-        raise RuntimeError('Contrôle raster/vecteur : couverture des pixels différente.')
+        raise RuntimeError(_t('gt251'))
     ids = ids[valid].astype(np.int64, copy=False)
     values = values[valid].astype(np.float64, copy=False)
     if len(ids) and (ids.min() < 1 or ids.max() >= len(expected_class)):
-        raise RuntimeError('Identifiant polygonal invalide.')
+        raise RuntimeError(_t('gt252'))
     if np.any(expected_class[ids] != classes[valid]):
-        raise RuntimeError('Contrôle raster/vecteur : classes différentes.')
+        raise RuntimeError(_t('gt253'))
     return ids, values

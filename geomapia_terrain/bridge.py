@@ -3,11 +3,11 @@
 """Passerelle QGIS / Global Mapper 22.
 Exécuter depuis l'éditeur de la console Python de QGIS.
 """
+from .language import tr as _t, select_item
 from pathlib import Path
 from datetime import datetime
 import os
 import math
-from qgis.PyQt.QtWidgets import QFileDialog, QInputDialog, QMessageBox
 from osgeo import gdal
 from .relief import PALETTE, LUMINOSITE
 
@@ -45,18 +45,18 @@ def quote(path):
 def check_vertical_unit(band):
     unit = (band.GetUnitType() or '').strip().lower()
     if unit and unit not in ('m','metre','meter','metres','meters','mètre','mètres'):
-        raise RuntimeError('Unité verticale non métrique : convertir les valeurs en mètres avant import (' + unit + ').')
+        raise RuntimeError(_t('gt153') + unit + ').')
 
 
 def examine(path):
     ds = gdal.Open(str(path), gdal.GA_ReadOnly)
     if ds is None:
-        raise RuntimeError(f'Impossible de lire {path}')
+        raise RuntimeError(_t('gt154', path))
     b = ds.GetRasterBand(1)
     if b.DataType == gdal.GDT_Byte:
-        raise RuntimeError(f'{path}: bande Byte, vérifier la source altimétrique.')
+        raise RuntimeError(_t('gt155', path))
     if not ds.GetProjection():
-        raise RuntimeError(f'{path}: projection absente.')
+        raise RuntimeError(_t('gt156', path))
     info = dict(bands=ds.RasterCount, dtype=b.DataType,
                 version=ds.GetMetadataItem('GEM15_VERSION'),
                 datum=ds.GetMetadataItem('VERTICAL_DATUM'),
@@ -66,9 +66,8 @@ def examine(path):
                 scale=b.GetScale(), offset=b.GetOffset())
     check_vertical_unit(b)
     if b.GetScale() not in (None, 1.0) or b.GetOffset() not in (None, 0.0):
-        raise RuntimeError(f'{path}: échelle/offset non triviaux; conversion manuelle nécessaire.')
-    print(f'{path}: {info["bands"]} bande(s), {gdal.GetDataTypeName(b.DataType)}, '
-          f'version={info["version"]}, datum={info["datum"]}, NoData={info["nodata"]}')
+        raise RuntimeError(_t('gt157', path))
+    print(_t('gt158', path, info['bands'], gdal.GetDataTypeName(b.DataType), info['version'], info['datum'], info['nodata']))
     ds = None
     return info
 
@@ -80,26 +79,26 @@ def ensure_float(path, role, folder, parent, force_copy=False):
     idx = 1
     if info['bands'] > 1:
         ds = gdal.Open(str(path))
-        desc = [f'{i} : {ds.GetRasterBand(i).GetDescription() or "sans description"}'
+        desc = [f'{i} : {ds.GetRasterBand(i).GetDescription() or _t('gt164')}'
                 for i in range(1, ds.RasterCount + 1)]
         ds = None
-        choice, ok = QInputDialog.getItem(parent, 'Bande altimétrique',
-            f'{role} : choisir la bande contenant les altitudes réelles (en mètres).', desc, 0, False)
+        choice, ok = select_item(parent, _t('gt165'),
+            _t('gt166', role), desc, 0, False)
         if not ok:
-            raise RuntimeError('Conversion annulée.')
+            raise RuntimeError(_t('gt167'))
         idx = int(choice.split(':', 1)[0])
         src = gdal.Open(str(path))
         b = src.GetRasterBand(idx)
         check_vertical_unit(b)
         if b.DataType == gdal.GDT_Byte or b.GetScale() not in (None, 1.0) or b.GetOffset() not in (None, 0.0):
-            raise RuntimeError('La bande choisie nécessite une vérification supplémentaire.')
+            raise RuntimeError(_t('gt168'))
         src = None
     dest = folder / f'{role}_GM.tif'
     out = gdal.Translate(str(dest), str(path), options=gdal.TranslateOptions(
         format='GTiff', bandList=[idx], outputType=gdal.GDT_Float32,
         creationOptions=['COMPRESS=LZW', 'PREDICTOR=3', 'TILED=YES', 'BIGTIFF=IF_SAFER', 'PHOTOMETRIC=MINISBLACK']))
     if out is None:
-        raise RuntimeError(f'Conversion échouée : {role}')
+        raise RuntimeError(_t('gt172', role))
     out.GetRasterBand(1).SetDescription(role)
     out.GetRasterBand(1).SetUnitType('m')
     out.FlushCache()
@@ -114,11 +113,11 @@ def check_grids(paths):
     for i in infos[1:]:
         if i['size'] != base['size'] or not all(math.isclose(a,b,rel_tol=0,abs_tol=1e-6)
             for a,b in zip(i['gt'],base['gt'])) or not base['srs'].IsSame(i['srs']):
-            raise RuntimeError('Les grilles ne coïncident pas. Télécharger les produits ensemble sur la même emprise.')
+            raise RuntimeError(_t('gt176'))
     for key in ('version', 'datum'):
         values = {str(i[key]).strip().lower() for i in infos if i[key]}
         if len(values) > 1:
-            raise RuntimeError(f'Métadonnées incompatibles ({key}): {values}')
+            raise RuntimeError(_t('gt177', key, values))
     return any(not i['version'] or not i['datum'] for i in infos)
 
 

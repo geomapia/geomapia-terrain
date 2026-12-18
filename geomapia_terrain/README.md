@@ -1,16 +1,22 @@
-# Geomapia Terrain 1.1.0
+# Geomapia Terrain 1.2.0
 
 Extension QGIS de cartographie et d’analyse du relief. Elle lit directement Google GEM-15 v1.1 et traite aussi des GeoTIFF locaux. Global Mapper est facultatif.
 
-[Guide français](docs/Guide_FR.html) · [English guide](docs/Guide_EN.html) · [ZIP QGIS](https://github.com/geomapia/geomapia-terrain/releases/download/v1.1.0/geomapia_terrain.1.1.0.zip)
+[Guide français](docs/Guide_FR.html) · [English guide](docs/Guide_EN.html)
 
 Projet Geomapia : https://geomapia.tn. Conception scientifique et fonctionnelle : [Brahim Jaziri](https://brahimjaziri.jimdofree.com/) / [Geomapia](https://geomapia.tn/). Extension QGIS autonome par rapport à Global Mapper. Non publiée dans le dépôt officiel.
 
+## Langue / Language
+
+À propos → Langue de l’extension. Le réglage Automatique suit QGIS (français si fr, anglais sinon). Le choix est enregistré dans le profil. Les résultats existants ne sont pas réécrits.
+
+About → Plugin language. Automatic uses French for French QGIS interfaces and English otherwise. Overrides persist in the QGIS profile. Existing outputs are not rewritten. For local testing install geomapia_terrain.1.2.0.zip via Plugins → Manage and Install Plugins → Install from ZIP.
+
 ## Installation
-- Dépôt personnalisé dans les paramètres du gestionnaire d’extensions QGIS — https://geomapia.tn/plugins/plugins.xml. Pour passer de 1.0.0 à 1.1.0, actualiser les dépôts puis choisir la mise à jour, ou installer le ZIP ci-dessous. Le téléchargeur de Pedro Branco peut rester installé.
+- Cette version locale est fournie en ZIP. Le dépôt Geomapia ne distribue que les versions publiées.
 - QGIS 3.38 à 3.x, GDAL et NumPy fournis par QGIS.
 - Acquisition directe via le catalogue STAC et les COG publics de Google ; aucune extension tierce, aucun compte Google Earth Engine.
-- Installer le ZIP geomapia_terrain.1.1.0.zip via Extensions > Installer/Gérer les extensions > Installer depuis un ZIP. Remplacer la version précédente et redémarrer QGIS.
+- Installer le ZIP geomapia_terrain.1.2.0.zip via Extensions > Installer/Gérer les extensions > Installer depuis un ZIP. Remplacer la version précédente et redémarrer QGIS.
 - Ouvrir Geomapia Terrain via l'icône Geomapia ou le menu Raster.
 
 ## Interface

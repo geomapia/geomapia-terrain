@@ -2,11 +2,11 @@
 name=Geomapia Terrain
 qgisMinimumVersion=3.38
 qgisMaximumVersion=3.99
-version=1.1.0
-description=Extraction GEM-15, relief et hauteurs relatives dans QGIS
-about=Acquisition directe GEM-15 via STAC/COG/GDAL, sans extension tierce. Geomapia Shader : hypsométrie absolue ou adaptative, ombrage et hauteurs relatives. Dessin interactif de polygones et rectangles. Vectorisation nDSM facultative avec statistiques zonales et superficies. Statistiques raster CSV/HTML indépendantes de la vectorisation. Export Global Mapper facultatif. Mode local disponible.
+version=1.2.0
+description=Download Google GEM-15 elevation data or use local rasters to map terrain, hillshade and relative heights.
+about=Create terrain and surface maps, relative height classes, local extrema, vector layers and CSV/HTML reports. Requires QGIS 3.38–3.x with NumPy and GDAL/OGR/OSR. Local processing works offline. Direct acquisition requires Internet access to Google Cloud Storage via STAC and GDAL HTTPS range requests. No Google account or additional QGIS plugin is required. Optional Global Mapper integration requires separately licensed software on Windows to open projects. GitHub checks are enabled by default and can be disabled in About. Updates require manual installation. French and English interface and reports. Global Mapper is optional.
 author=Geomapia - Brahim Jaziri
-email=
+email=contact@geomapia.tn
 homepage=https://geomapia.tn/logiciels.html
 repository=https://github.com/geomapia/geomapia-terrain
 tracker=https://github.com/geomapia/geomapia-terrain/issues
@@ -16,5 +16,8 @@ experimental=False
 deprecated=False
 hasProcessingProvider=False
 tags=terrain,elevation,gem15,dtm,dsm,ndsm,global mapper
-
-changelog=Acquisition directe de GEM-15 v1.1 sans extension tierce, contrôle de couverture, rapports CSV et HTML indépendants de la vectorisation, extrema et points étiquetés en GeoJSON, aide par onglet.
+description[fr]=Télécharger Google GEM-15 ou utiliser des rasters locaux pour cartographier le relief, les ombrages et les hauteurs relatives.
+about[fr]=Cartes de relief, classes de hauteur, points remarquables et rapports CSV/HTML. QGIS 3.38 à 3.x avec NumPy et GDAL/OGR/OSR. Traitement local hors ligne. Acquisition via Google Cloud Storage avec Internet et GDAL compatible HTTPS, sans compte Google ni extension tierce. Ouverture facultative des projets avec Global Mapper sous Windows, licence séparée. Vérification GitHub quotidienne désactivable. Installation manuelle. Interface et rapports en français et en anglais.
+license=GPL-2.0-or-later
+changelog=1.2.0 - French and English interface, automatic QGIS language detection, manual language selection, localized reports, messages, statistics and legends. Existing 1.1.0 processing preserved.
+    1.1.0 - Direct GEM-15 acquisition, raster reports and labelled terrain features.

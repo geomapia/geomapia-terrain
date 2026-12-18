@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Geomapia Terrain: styles relief, issus du test v3 validé."""
+from .language import tr as _t
 import os
 import math
 import numpy as np
@@ -36,7 +37,7 @@ def blocks(ds, band):
             a = band.ReadAsArray(x,y,w,h)
             m = mask.ReadAsArray(x,y,w,h)
             if a is None or m is None:
-                raise RuntimeError('Échec de lecture du raster.')
+                raise RuntimeError(_t('gt704'))
             valid = (m != 0) & np.isfinite(a)
             if nodata is not None and math.isfinite(nodata):
                 valid &= (a != nodata)
@@ -65,26 +66,26 @@ def build_relief(source, folder, role, style='standard', palette_mode='absolute'
         (315, 45, 1.2, 0.65, 0.06))
     ds = gdal.Open(source.source(), gdal.GA_ReadOnly)
     if ds is None or ds.RasterCount != 1:
-        raise RuntimeError('Un GeoTIFF altimétrique monobande est requis.')
+        raise RuntimeError(_t('gt705'))
     b = ds.GetRasterBand(1)
     if b.DataType in (gdal.GDT_Byte, gdal.GDT_CInt16, gdal.GDT_CInt32,
                       gdal.GDT_CFloat32, gdal.GDT_CFloat64):
-        raise RuntimeError('Sélectionnez le modèle altimétrique original, pas un ombrage ni une image.')
+        raise RuntimeError(_t('gt706'))
     desc = (b.GetDescription()+' '+source.name()).lower()
     if 'ndsm' in desc or 'ombrage' in desc or 'hillshade' in desc:
-        raise RuntimeError('Ce style est réservé au DTM/DSM, pas au nDSM ni à l’ombrage.')
+        raise RuntimeError(_t('gt710'))
     if b.GetScale() not in (None,1) or b.GetOffset() not in (None,0):
-        raise RuntimeError('Convertissez d’abord les valeurs en altitudes physiques (m).')
+        raise RuntimeError(_t('gt711'))
     unit = b.GetUnitType().strip().lower()
     if unit and unit not in ('m','metre','meter','metres','meters','mètre','mètres'):
-        raise RuntimeError('Les altitudes doivent être en mètres : '+unit)
+        raise RuntimeError(_t('gt712')+unit)
     srs = osr.SpatialReference()
     wkt = ds.GetProjection()
     if not wkt or srs.ImportFromWkt(wkt)!=0 or not srs.IsProjected() or abs(srs.GetLinearUnits()-1)>1e-8:
-        raise RuntimeError('Le raster doit être dans un SCR projeté en mètres.')
+        raise RuntimeError(_t('gt713'))
     gt = ds.GetGeoTransform()
     if abs(gt[2])>1e-8 or abs(gt[4])>1e-8 or gt[1]<=0 or gt[5]>=0:
-        raise RuntimeError('Grille non nord-haut : reprojection nécessaire.')
+        raise RuntimeError(_t('gt714'))
     lo,hi = float('inf'),float('-inf')
     count = 0
     for _,_,_,_,a,valid in blocks(ds,b):
@@ -93,12 +94,12 @@ def build_relief(source, folder, role, style='standard', palette_mode='absolute'
             lo=min(lo,float(v.min())); hi=max(hi,float(v.max()))
             count+=int(valid.sum())
     if not count:
-        raise RuntimeError('Aucune altitude valide.')
+        raise RuntimeError(_t('gt716'))
     # Cas d'une grille constante : petite plage uniquement pour la légende.
     low,high=math.floor(lo),math.ceil(hi)
     if low == high: high = low + 1
-    print(f'Altitude réelle : {lo:.2f} à {hi:.2f} m | {count:,} pixels valides')
-    print(f'Pixel natif : {gt[1]:.3f} × {abs(gt[5]):.3f} m')
+    print(_t('gt717', format(lo, '.2f'), format(hi, '.2f'), format(count, ',')))
+    print(_t('gt718', format(gt[1], '.3f'), format(abs(gt[5]), '.3f')))
     # Persistent, in this job's folder; no duplicate elevation grid.
     path=os.path.join(str(folder),role+'_ombrage.tif')
     opts=gdal.DEMProcessingOptions(format='GTiff',azimuth=azimuth,
@@ -106,7 +107,7 @@ def build_relief(source, folder, role, style='standard', palette_mode='absolute'
         computeEdges=True,creationOptions=['COMPRESS=LZW','TILED=YES','BIGTIFF=IF_SAFER'])
     out=gdal.DEMProcessing(path,ds,'hillshade',options=opts)
     if out is None:
-        raise RuntimeError('Échec du calcul GDAL de l’ombrage.')
+        raise RuntimeError(_t('gt720'))
     # Respecter strictement le masque du MNT, y compris après computeEdges.
     ob=out.GetRasterBand(1)
     ob.SetNoDataValue(0)
@@ -117,10 +118,10 @@ def build_relief(source, folder, role, style='standard', palette_mode='absolute'
             ob.WriteArray(a,x,y)
     ob.FlushCache(); ob=None; out.FlushCache(); out=None; b=None; ds=None
     color=source
-    color.setName(source.name()+' — Hypsométrie '+('locale' if palette_mode=='adaptive' else 'absolue')+' (m)')
-    shade=QgsRasterLayer(path,'Ombrage — '+role,'gdal')
+    color.setName(source.name()+_t('gt721')+(_t('gt722') if palette_mode=='adaptive' else _t('gt723'))+' (m)')
+    shade=QgsRasterLayer(path,_t('gt725')+role,'gdal')
     if not color.isValid() or not shade.isValid():
-        raise RuntimeError('Impossible de charger les représentations.')
+        raise RuntimeError(_t('gt727'))
     ramp=QgsColorRampShader(low,high)
     ramp.setColorRampType(QgsColorRampShader.Interpolated)
     if palette_mode == 'adaptive':
@@ -128,7 +129,7 @@ def build_relief(source, folder, role, style='standard', palette_mode='absolute'
     elif palette_mode == 'absolute':
         stops = local_stops(low,high,light)
     else:
-        raise ValueError('Mode hypsométrique inconnu.')
+        raise ValueError(_t('gt728'))
     ramp.setColorRampItemList([QgsColorRampShader.ColorRampItem(z,c,f'{z:.2f} m')
                                for z,c in stops])
     ramp.setClip(False)

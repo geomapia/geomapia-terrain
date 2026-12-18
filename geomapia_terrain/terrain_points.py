@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Localisation des extrema de cellules, sans interprétation des formes du relief."""
+from .language import tr as _t
 import math
 import numpy as np
 
@@ -29,7 +30,7 @@ def locate(ds, summary, progress=None):
         for x in range(0,w,512):
             bw=min(512,w-x); x0=max(0,x-1); y0=max(0,y-1); x1=min(w,x+bw+1); y1=min(h,y+bh+1)
             a=b.ReadAsArray(x0,y0,x1-x0,y1-y0); m=mask.ReadAsArray(x0,y0,x1-x0,y1-y0)
-            if a is None or m is None: raise RuntimeError('Lecture des points extrêmes impossible.')
+            if a is None or m is None: raise RuntimeError(_t('gt729'))
             ok=(m!=0)&np.isfinite(a)
             if nd is not None and math.isfinite(nd): ok &= a!=nd
             # Padding outside the raster is invalid, including at the true border.

@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Prépare les fichiers de distribution depuis un ZIP installable. Aucun envoi réseau.
-Usage : python preparer_release.py geomapia_terrain.1.1.0.zip
+Usage : python preparer_release.py geomapia_terrain.1.2.0.zip
 Option --stable uniquement après validation de la version.
 """
 import argparse, configparser, hashlib, pathlib, re, shutil, zipfile

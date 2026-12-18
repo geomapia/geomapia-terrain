@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Statistiques des rasters originaux, indépendantes de la vectorisation."""
+from .language import tr as _t, decimal
 import csv
 import json
 import math
@@ -39,10 +40,10 @@ def moments(a):
 
 def pixel_area_rows(srs,gt,y,h):
     """Plane projected area or ellipsoidal geographic cell area by row (m²)."""
-    if srs is None: return None,'indisponible : SCR absent'
+    if srs is None: return None,_t('gt566')
     if srs.IsProjected():
         unit=float(srs.GetLinearUnits()); area=abs(gt[1]*gt[5]-gt[2]*gt[4])*unit**2
-        if math.isfinite(area) and area>0: return np.full(h,area),'surface plane dans le SCR projeté'
+        if math.isfinite(area) and area>0: return np.full(h,area),_t('gt567')
     if srs.IsGeographic() and gt[2]==0 and gt[4]==0:
         ang=float(srs.GetAngularUnits()); a=float(srs.GetSemiMajor()); inv=float(srs.GetInvFlattening())
         f=1/inv if inv>0 else 0.; e2=f*(2-f)
@@ -53,8 +54,8 @@ def pixel_area_rows(srs,gt,y,h):
             else:
                 e=math.sqrt(e2); primitive=(u/(1-e2*u*u)+np.arctanh(e*u)/e)/2
             areas=abs(gt[1]*ang)*a*a*(1-e2)*np.abs(np.diff(primitive))
-            if np.all(np.isfinite(areas)) and np.all(areas>0): return areas,'surface ellipsoïdale par cellule (SCR géographique)'
-    return None,'indisponible : grille ou SCR non pris en charge'
+            if np.all(np.isfinite(areas)) and np.all(areas>0): return areas,_t('gt568')
+    return None,_t('gt569')
 
 
 def chunks(ds,band,progress=None):
@@ -64,8 +65,8 @@ def chunks(ds,band,progress=None):
         bh=min(512,h-y); areas,method=pixel_area_rows(srs,gt,y,bh)
         for x in range(0,w,512):
             bw=min(512,w-x); a=band.ReadAsArray(x,y,bw,bh); m=mask.ReadAsArray(x,y,bw,bh)
-            if a is None or m is None: raise RuntimeError('Lecture raster ou masque impossible.')
-            if np.iscomplexobj(a): raise RuntimeError('Raster altimétrique réel requis.')
+            if a is None or m is None: raise RuntimeError(_t('gt570'))
+            if np.iscomplexobj(a): raise RuntimeError(_t('gt571'))
             ok=(m!=0)&np.isfinite(a)
             if nd is not None and math.isfinite(nd): ok &= a!=nd
             iy,ix=np.nonzero(ok)
@@ -86,11 +87,11 @@ def histogram_edges(lo,hi):
 
 def describe(ds,role,zone=None,polygon_counts=None,progress=None):
     b=ds.GetRasterBand(1)
-    if b.GetScale() not in (None,1) or b.GetOffset() not in (None,0): raise RuntimeError('Convertir d’abord les valeurs en mètres.')
+    if b.GetScale() not in (None,1) or b.GetOffset() not in (None,0): raise RuntimeError(_t('gt575'))
     unit=(b.GetUnitType() or '').strip().lower()
-    if unit and unit not in ('m','metre','meter','metres','meters','mètre','mètres'): raise RuntimeError('Unité verticale non métrique : '+unit)
+    if unit and unit not in ('m','metre','meter','metres','meters','mètre','mètres'): raise RuntimeError(_t('gt576')+unit)
     total=int(ds.RasterXSize)*int(ds.RasterYSize); denominator=int(zone) if zone is not None else total
-    ref='zone demandée (rapport acquisition)' if zone is not None else 'grille entière du raster local'
+    ref=_t('gt577') if zone is not None else _t('gt578')
     exact=total<=EXACT_LIMIT; stride=1 if exact else math.ceil(total/SAMPLE_LIMIT)
     glob=accumulator(); sample=[]; surface=0.; area_ok=True; method='';
     for v,a,idx,method_i in chunks(ds,b,lambda x:progress(.4*x) if progress else None):
@@ -101,10 +102,10 @@ def describe(ds,role,zone=None,polygon_counts=None,progress=None):
             q=v if exact else v[idx%stride==0]
             if q.size: sample.append(q)
     n=glob['n']
-    if denominator<0 or denominator>total or n>denominator: raise RuntimeError('Effectifs zone/raster incohérents.')
+    if denominator<0 or denominator>total or n>denominator: raise RuntimeError(_t('gt579'))
     qdata=np.concatenate(sample) if sample else np.array([],dtype=float); sample=[]
     quant=np.percentile(qdata,[5,25,50,75,95]) if qdata.size else [None]*5
-    qm='exacts (tous les pixels valides)' if exact else f'estimés (1 cellule sur {stride}, ordre raster)'
+    qm=_t('gt580') if exact else _t('gt581', stride)
     common=dict(produit=role,methode_surface=method,reference_couverture=ref,source=ds.GetDescription())
     summary=dict(common,type='synthese',nb_pixels=n,surface_ha=surface/10000 if area_ok else None,pixels_zone=denominator,pixels_grille=total,nodata_zone=denominator-n,couverture_pct=100*n/denominator if denominator else None,methode_quantiles=qm,effectif_quantiles=int(qdata.size),**moments(glob))
     summary.update(dict(zip(('p05_m','p25_m','mediane_m','p75_m','p95_m'),map(lambda x:None if x is None else float(x),quant))))
@@ -127,8 +128,8 @@ def describe(ds,role,zone=None,polygon_counts=None,progress=None):
         if polygon_counts is not None and role=='nDSM': row['nb_polygones']=polygon_counts.get(i+1,0)
         classes.append(row)
     hist=[dict(common,type='histogramme',classe=f'{he[i]:.8g} – {he[i+1]:.8g} m',borne_inf_m=float(he[i]),borne_sup_m=float(he[i+1]),borne_sup_incluse='oui' if i==len(hc)-1 else 'non',**shares(hc[i],ha[i])) for i in range(len(hc))]
-    if sum(c['n'] for c in cls)!=n or int(hc.sum())!=n: raise RuntimeError('Effectifs statistiques incohérents.')
-    if area_ok and (not math.isclose(float(ca.sum()),surface,rel_tol=1e-9,abs_tol=1e-6) or not math.isclose(float(ha.sum()),surface,rel_tol=1e-9,abs_tol=1e-6)): raise RuntimeError('Superficies statistiques incohérentes.')
+    if sum(c['n'] for c in cls)!=n or int(hc.sum())!=n: raise RuntimeError(_t('gt587'))
+    if area_ok and (not math.isclose(float(ca.sum()),surface,rel_tol=1e-9,abs_tol=1e-6) or not math.isclose(float(ha.sum()),surface,rel_tol=1e-9,abs_tol=1e-6)): raise RuntimeError(_t('gt588'))
     if role in ('DTM','DSM'): summary['denivellation_m']=summary['amplitude_m']
     points,counts=locate(ds,summary,lambda f:progress(.8+.2*f) if progress else None)
     summary['_points']=points; summary['_point_counts']=counts
@@ -138,7 +139,7 @@ def describe(ds,role,zone=None,polygon_counts=None,progress=None):
 def fmt(v):
     if v is None: return '—'
     if isinstance(v,(int,np.integer)): return f'{v:,}'.replace(',','\u202f')
-    if isinstance(v,(float,np.floating)): return f'{v:,.2f}'.replace(',','\u202f').replace('.',',')
+    if isinstance(v,(float,np.floating)): return decimal(f'{v:,.2f}'.replace(',','\u202f'))
     return escape(str(v))
 
 
@@ -147,50 +148,50 @@ def table(rows,columns):
 
 
 def bars(rows,colors,key):
-    if not rows or all(r.get(key) is None for r in rows): return '<p>Non disponible.</p>'
+    if not rows or all(r.get(key) is None for r in rows): return _t('gt594')
     return ''.join(f'<div class="barrow"><span>{fmt(r["classe"])}</span><div class="track"><div class="bar" style="width:{max(0,min(100,r.get(key) or 0)):.8f}%;background:{c}"></div></div><strong>{fmt(r.get(key))} %</strong></div>' for r,c in zip(rows,colors))
 
 
 def hypsometry(hist,summary):
-    if not hist: return '<p>Aucune donnée valide.</p>'
+    if not hist: return _t('gt595')
     area=summary['surface_ha'] is not None; key='surface_ha' if area else 'nb_pixels'; total=sum(r[key] for r in hist)
-    if not total: return '<p>Aucune donnée valide.</p>'
+    if not total: return _t('gt595')
     lo=hist[0]['borne_inf_m']; hi=hist[-1]['borne_sup_m']
-    if lo==hi: return '<p>Relief constant : '+fmt(lo)+' m.</p>'
+    if lo==hi: return _t('gt596')+fmt(lo)+' m.</p>'
     remaining=total; pts=[(100.,lo)]
     for r in hist:
         remaining-=r[key]; pts.append((max(0.,100*remaining/total),r['borne_sup_m']))
     # at maximum the final edge is inclusive: final point is strictly above maximum (0%).
     coords=' '.join(f'{66+5.5*x:.2f},{235-190*(z-lo)/(hi-lo):.2f}' for x,z in pts)
     ticks=''.join(f'<text x="{66+5.5*x}" y="255" text-anchor="middle">{x}</text><line x1="{66+5.5*x}" x2="{66+5.5*x}" y1="45" y2="235" stroke="#dce5e5"/>' for x in (0,25,50,75,100))
-    return f'<svg viewBox="0 0 660 286" role="img" aria-label="Courbe hypsométrique" style="width:100%;max-width:680px"><g font-size="12" fill="#233a40">{ticks}<path d="M66 45 V235 H616" fill="none" stroke="#233a40"/><polyline points="{coords}" fill="none" stroke="#17776b" stroke-width="3"/><text x="59" y="49" text-anchor="end">{fmt(hi)}</text><text x="59" y="235" text-anchor="end">{fmt(lo)}</text><text x="66" y="28">Altitude (m)</text><text x="340" y="277" text-anchor="middle">{"Surface" if area else "Pixels"} au-dessus du seuil (%)</text></g></svg><p>Courbe discrétisée aux bornes des intervalles de l’histogramme. Dernier point : au-dessus du maximum.</p>'
+    return _t('gt599', ticks, coords, fmt(hi), fmt(lo), _t('gt600') if area else 'Pixels')
 
 
 def analysis_text(s, classes):
     """Descriptive interpretation; never infer land cover or spatial configuration."""
     if not s['nb_pixels']:
-        return '<p>Aucune valeur exploitable : il est impossible de caractériser ce modèle dans la zone étudiée.</p>'
+        return _t('gt601')
     role=s['produit']; area=s['surface_ha'] is not None
     key='pct_surface_valide' if area else 'pct_pixels_valides'
-    subject='de la superficie valide' if area else 'des pixels valides'
-    measured='altitudes du terrain' if role=='DTM' else 'altitudes de surface' if role=='DSM' else 'hauteurs relatives'
-    p=[f'Les {measured} varient de <b>{fmt(s["min_m"])} à {fmt(s["max_m"])} m</b>, avec {"une dénivellation totale" if role == "DTM" else "une dénivellation de surface" if role == "DSM" else "un écart total des hauteurs relatives"} de {fmt(s["amplitude_m"])} m. La moyenne est de {fmt(s["moyenne_m"])} m.']
+    subject=_t('gt602') if area else _t('gt603')
+    measured=_t('gt604') if role=='DTM' else _t('gt605') if role=='DSM' else _t('gt606')
+    p=[_t('gt607', measured, fmt(s['min_m']), fmt(s['max_m']), _t('gt608') if role == 'DTM' else _t('gt609') if role == 'DSM' else _t('gt610'), fmt(s['amplitude_m']), fmt(s['moyenne_m']))]
     if s['p25_m'] is not None and s['p75_m'] is not None:
-        approx='environ ' if not s['methode_quantiles'].startswith('exacts') else ''
-        p.append(f'La moitié centrale des valeurs se situe {approx}entre {fmt(s["p25_m"])} et {fmt(s["p75_m"])} m ; la médiane est de {fmt(s["mediane_m"])} m. Cette plage décrit la dispersion habituelle, sans être déterminée par les seules valeurs extrêmes.')
+        approx=_t('gt612') if not s['methode_quantiles'].startswith(_t('gt611')) else ''
+        p.append(_t('gt613', approx, fmt(s['p25_m']), fmt(s['p75_m']), fmt(s['mediane_m'])))
     valid=[r for r in classes if r.get(key) is not None and r['nb_pixels']>0]
     if valid:
         best=max(valid,key=lambda r:r[key]); tied=[r for r in valid if math.isclose(r[key],best[key],abs_tol=1e-9)]
         if len(tied)==1:
-            p.append(f'La classe la plus représentée est <b>{fmt(best["classe"])}</b> : {fmt(best[key])} % {subject}.' + (' Elle rassemble à elle seule plus de la moitié des données valides.' if best[key]>50 else ''))
+            p.append(_t('gt614', fmt(best['classe']), fmt(best[key]), subject) + (_t('gt615') if best[key]>50 else ''))
         else:
-            p.append('Plusieurs classes arrivent à égalité en proportion : '+', '.join(fmt(r['classe']) for r in tied)+'.')
+            p.append(_t('gt616')+', '.join(fmt(r['classe']) for r in tied)+'.')
     if role in ('DTM','DSM') and len(classes)>1:
         pairs=[(a,b,a[key]+b[key]) for a,b in zip(classes,classes[1:]) if a.get(key) is not None and b.get(key) is not None and a['nb_pixels'] and b['nb_pixels'] and a['borne_inf_m'] is not None and b['borne_sup_m'] is not None]
         if pairs:
             a,b,pct=max(pairs,key=lambda x:x[2])
             if pct>50:
-                p.append(f'Les deux classes contiguës de {fmt(a["borne_inf_m"])} à moins de {fmt(b["borne_sup_m"])} m regroupent {fmt(pct)} % {subject} : plus de la moitié des données valides en termes de '+('superficie.' if area else 'nombre de pixels.'))
+                p.append(_t('gt617', fmt(a['borne_inf_m']), fmt(b['borne_sup_m']), fmt(pct), subject)+(_t('gt618') if area else _t('gt619')))
     if role=='nDSM':
         def share(pred):
             vals=[r[key] for r in classes if pred(r) and r.get(key) is not None]
@@ -199,13 +200,13 @@ def analysis_text(s, classes):
         high=share(lambda r:r['borne_inf_m'] is not None and r['borne_inf_m']>=10)
         neg=share(lambda r:r['borne_sup_m']==0)
         if low is not None and high is not None:
-            p.append(f'Les hauteurs de 0 à moins de 3 m occupent {fmt(low)} % {subject}, contre {fmt(high)} % pour les valeurs de 10 m et plus. '+('Les faibles hauteurs relatives sont donc majoritaires.' if low>50 else 'Ces proportions permettent de comparer les faibles et fortes hauteurs relatives.'))
-        if neg is not None and neg>0: p.append(f'Les valeurs négatives représentent {fmt(neg)} % {subject} ; elles nécessitent un contrôle des modèles et de leur alignement.')
-        p.append('Ces valeurs ne permettent pas de distinguer à elles seules végétation, constructions et artefacts. Des données d’occupation du sol ou des observations de terrain sont nécessaires.')
+            p.append(_t('gt620', fmt(low), subject, fmt(high))+(_t('gt621') if low>50 else _t('gt622')))
+        if neg is not None and neg>0: p.append(_t('gt623', fmt(neg), subject))
+        p.append(_t('gt624'))
     elif role=='DTM':
-        p.append('La distribution des altitudes renseigne sur l’étagement du relief. Elle ne suffit pas à déterminer la pente, la rugosité ou l’organisation des versants.')
+        p.append(_t('gt625'))
     else:
-        p.append('Ce modèle représente les altitudes de surface. Il combine les variations du terrain et celles des éléments en surface ; il ne mesure pas directement leur hauteur au-dessus du sol.')
+        p.append(_t('gt626'))
     return ''.join('<p>'+x+'</p>' for x in p)
 
 
@@ -216,52 +217,57 @@ def points_html(s):
         if r.get('longitude') is not None and r.get('latitude') is not None:
             return f'{r["latitude"]:.6f}°, {r["longitude"]:.6f}° (lat., lon.)'
         if r.get('x') is not None: return f'{fmt(r["x"])}, {fmt(r["y"])} ({fmt(r["scr_point"])})'
-        return f'Ligne {r["ligne"]}, colonne {r["colonne"]} (indices à partir de 0)'
+        return _t('gt630', r['ligne'], r['colonne'])
     def point_table(kind):
         data=[r for r in rows if r['categorie_point']==kind]
-        return table([dict(r,position=coord(r)) for r in data],[('rang_point','N°'),('valeur_point_m','Valeur (m)'),('position','Coordonnées')])
-    role=s['produit']; high,low=point_name(role,'maximum'),point_name(role,'minimum'); out='<h3>'+MODEL_NAMES[role]+'</h3>'
+        return table([dict(r,position=coord(r)) for r in data],[('rang_point',_t('gt631')),('valeur_point_m',_t('gt632')),('position',_t('gt634'))])
+    role=s['produit']; high,low=point_name(role,'maximum'),point_name(role,'minimum'); out='<h3>'+_t(MODEL_NAMES[role])+'</h3>'
     for kind,title in [('maximum',high),('minimum',low)]:
         data=[r for r in rows if r['categorie_point']==kind]
         if not data: continue
         r=data[0]; n=counts[kind]
         out+=f'<p><b>{title} : {fmt(r["valeur_point_m"])} m.</b> {escape(coord(r))}.'
-        if n>1: out+=f' Cette valeur est atteinte dans {fmt(n)} cellules ; les {min(n,GLOBAL_LIMIT)} premières sont listées ci-dessous (ordre ligne-colonne).'
+        if n>1: out+=_t('gt638', fmt(n), min(n, GLOBAL_LIMIT))
         out+='</p>'
         if n>1: out+=point_table(kind)
     if s['produit']=='DTM':
-        out+='<details><summary>Sommets et minima topographiques locaux</summary><p>Ces points sont des candidats topographiques détectés dans le MNT, et non des sommets ou dépressions officiellement identifiés. Un sommet topographique local est strictement plus élevé que ses huit voisins immédiats ; un minimum topographique local est strictement plus bas. Les cellules sans données, les bordures et les plateaux à égalité sont exclus de cette détection locale.</p>'
-        for kind,title in [('sommet_local','Sommets topographiques locaux les plus élevés'),('point_bas_local','Minima topographiques locaux les moins élevés')]:
-            n=counts.get(kind,0); out+=f'<h4>{title}</h4><p>{fmt(n)} candidats détectés ; {min(n,LOCAL_LIMIT)} présentés, classés par altitude.</p>'
+        out+=_t('gt639')
+        for kind,title in [('sommet_local',_t('gt640')),('point_bas_local',_t('gt641'))]:
+            n=counts.get(kind,0); out+=_t('gt642', title, fmt(n), min(n, LOCAL_LIMIT))
             if n: out+=point_table(kind)
         out+='</details>'
-    return out+'<p>Les coordonnées correspondent au centre des cellules du raster ; leur précision dépend de la résolution et du modèle source.</p>'
+    return out+_t('gt644')
 
 
 def html_report(results,local=False,errors=None):
     sections=[]
-    global_cols=[('produit','Modèle'),('nb_pixels','Pixels valides'),('nodata_zone','NoData zone'),('couverture_pct','Couverture (%)'),('surface_ha','Surface valide (ha)'),('min_m','Min (m)'),('max_m','Max (m)'),('moyenne_m','Moyenne (m)'),('mediane_m','Médiane (m)'),('ecart_type_m','Écart-type (m)')]
-    names={'DTM':'Relief du terrain (MNT / DTM)','DSM':'Altitudes de surface (MNS / DSM)','nDSM':'Hauteurs relatives (nDSM)'}
+    global_cols=[('produit',_t('gt645')),('nb_pixels',_t('gt646')),('nodata_zone',_t('gt647')),('couverture_pct',_t('gt648')),('surface_ha',_t('gt649')),('min_m','Min (m)'),('max_m','Max (m)'),('moyenne_m',_t('gt650')),('mediane_m',_t('gt651')),('ecart_type_m',_t('gt238'))]
+    names={'DTM':_t('gt652'),'DSM':_t('gt653'),'nDSM':_t('gt654')}
     lead=[]
     for s,classes,hist,colors in results:
         role=s['produit']; key='pct_surface_valide' if s['surface_ha'] is not None else 'pct_pixels_valides'
-        coverage=s['couverture_pct']; surf=s['surface_ha']; area_label='superficie valide' if key=='pct_surface_valide' else 'pixels valides'
-        scope='de la grille locale' if local else 'de la zone demandée'
-        cov='Couverture non disponible.' if coverage is None else f'{fmt(coverage)} % {scope} renseignés ; {fmt(s["nodata_zone"])} cellules sans données.'
-        if surf is not None: cov+=f' Superficie valide : {fmt(surf/100)} km² ({fmt(surf)} ha).'
+        coverage=s['couverture_pct']; surf=s['surface_ha']; area_label=_t('gt655') if key=='pct_surface_valide' else _t('gt656')
+        if role == 'nDSM':
+            area_label = _t('area_height' if key == 'pct_surface_valide' else 'pixel_height')
+        scope=_t('gt657') if local else _t('gt658')
+        cov=_t('gt659') if coverage is None else _t('gt660', fmt(coverage), scope, fmt(s['nodata_zone']))
+        if surf is not None: cov+=_t('gt661', fmt(surf / 100), fmt(surf))
         lead.append(f'<p><b>{escape(role)}</b> — {cov}</p>')
-        cols=[('classe','Classe'),('nb_pixels','Pixels')]+([('nb_polygones','Polygones')] if any('nb_polygones' in r for r in classes) else [])+[('surface_ha','Surface (ha)'),('pct_pixels_valides','% pixels'),('pct_surface_valide','% surface'),('min_m','Min (m)'),('max_m','Max (m)'),('moyenne_m','Moy. (m)'),('ecart_type_m','Écart-type (m)')]
-        details=[('amplitude_m','Dénivellation totale (m)' if role=='DTM' else 'Dénivellation de surface (m)' if role=='DSM' else 'Écart total des hauteurs relatives (m)'),('p05_m','P05'),('p25_m','P25'),('mediane_m','P50'),('p75_m','P75'),('p95_m','P95')]
+        cols=[('classe',_t('gt229')),('nb_pixels','Pixels')]+([('nb_polygones',_t('gt230'))] if any('nb_polygones' in r for r in classes) else [])+[('surface_ha',_t('gt232')),('pct_pixels_valides','% pixels'),('pct_surface_valide',_t('gt234')),('min_m','Min (m)'),('max_m','Max (m)'),('moyenne_m',_t('gt237')),('ecart_type_m',_t('gt238'))]
+        if role != 'nDSM':
+            labels = {'min_m': _t('altmin'), 'max_m': _t('altmax'), 'moyenne_m': _t('altmean')}
+            cols = [(k, labels.get(k, label)) for k, label in cols]
+        details=[('amplitude_m',_t('gt663') if role=='DTM' else _t('gt664') if role=='DSM' else _t('gt665')),('p05_m','P05'),('p25_m','P25'),('mediane_m','P50'),('p75_m','P75'),('p95_m','P95')]
         active=[(r,c) for r,c in zip(classes,colors) if r['nb_pixels']>0]
         graph=bars([r for r,c in active],[c for r,c in active],key)
         readable_hist=[dict(r,classe=f'{fmt(r["borne_inf_m"])} – {fmt(r["borne_sup_m"])} m') for r in hist]
-        section=f'<section><h2>{names[role]}</h2><div class="analysis">{analysis_text(s,classes)}</div><h3>Répartition des {area_label} par classe</h3>'+graph
+        section=_t('gt671', names[role], analysis_text(s, classes), area_label)+graph
         section+=points_html(s)
-        if role=='DTM': section+='<h3>Courbe hypsométrique</h3><p>Pour chaque altitude, la courbe indique la proportion '+('de la superficie valide' if key=='pct_surface_valide' else 'des pixels valides')+' située au-dessus du seuil (approximation par classes de l’histogramme).</p>'+hypsometry(hist,s)
-        section+='<details><summary>Consulter les statistiques détaillées</summary>'+table([s],details)+f'<p>Quantiles : {fmt(s["methode_quantiles"])} ; effectif {fmt(s["effectif_quantiles"])}. Surface : {fmt(s["methode_surface"])}. Couverture : {fmt(s["reference_couverture"])}. Source : {fmt(s["source"])}</p>'+table(classes,cols)+'<h3>Histogramme — % pixels valides</h3>'+bars(readable_hist,['#18776b']*len(hist),'pct_pixels_valides')+'</details>'
+        if role=='DTM': section+=_t('gt672')+(_t('gt602') if key=='pct_surface_valide' else _t('gt603'))+_t('gt673')+hypsometry(hist,s)
+        section+=_t('gt674')+table([s],details)+_t('gt675', fmt(s['methode_quantiles']), fmt(s['effectif_quantiles']), fmt(s['methode_surface']), fmt(s['reference_couverture']), fmt(s['source']))+table(classes,cols)+_t('gt676')+bars(readable_hist,['#18776b']*len(hist),'pct_pixels_valides')+'</details>'
         sections.append(section+'</section>')
-    warning='' if not errors else '<h2>Produits non analysés</h2><p>'+ '<br>'.join(escape(e) for e in errors)+'</p>'
-    return '''<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Geomapia Terrain — Analyse géographique</title><style>*{box-sizing:border-box}body{font:16px/1.65 Arial,sans-serif;color:#233a40;background:#f4f7f7;margin:0}main{max-width:1080px;margin:auto;padding:24px}header{border-bottom:3px solid #18776b;padding-bottom:12px}h1{margin-bottom:0;line-height:1.2}section{background:white;padding:24px;margin-top:24px;border:1px solid #dce4e4}h2{color:#125f56;line-height:1.25}h3{font-size:17px;margin-top:24px}.analysis{max-width:85ch}.wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;background:white;font-size:13px}th,td{padding:7px;text-align:right;border-bottom:1px solid #dce4e4;white-space:nowrap}th{background:#175d55;color:white}th:first-child,td:first-child{text-align:left}.barrow{display:grid;grid-template-columns:minmax(90px,1fr) 3fr 80px;gap:10px;align-items:center;margin:5px 0;font-size:14px}.track{height:16px;background:#e1e7e7}.bar{height:100%;box-shadow:inset 0 0 0 1px #0002}details{margin-top:20px;border-top:1px solid #dce4e4;padding-top:12px}summary{cursor:pointer;font-weight:bold;color:#125f56}footer{margin-top:24px;border-top:1px solid #a8baba;padding-top:12px;font-size:14px}a{color:#125f56}@media(max-width:500px){main{padding:12px}section{padding:14px}.barrow{grid-template-columns:90px 1fr 65px;gap:5px}}@media print{body{background:white}section{padding:8px}*{print-color-adjust:exact}}</style></head><body><main><header><h1>Analyse géographique de la zone étudiée</h1><p>Geomapia Terrain 1.1.0 · Rapport automatique</p></header><section><h2>Étendue et couverture de l’analyse</h2>'''+''.join(lead)+'''<p>Les proportions décrivent uniquement les données valides. Une couverture incomplète peut limiter la représentativité des résultats.</p><details><summary>Tableau de synthèse des modèles</summary>'''+table([r[0] for r in results],global_cols)+'''</details></section>'''+warning+''.join(sections)+'''<details><summary>Méthodes et limites d’interprétation</summary><p>NoData, masques GDAL et valeurs non finies exclus. Les pourcentages de classes portent sur les données valides. La couverture en ligne utilise les pixels de la zone demandée ; en mode local, ceux de la grille entière. Les statistiques sont pondérées par pixel (écart-type de population). Les surfaces projetées sont planes, et non des surfaces de versant. Les quantiles sont exacts jusqu’à 13 millions de cellules par grille ; au-delà, ils utilisent un échantillonnage systématique explicitement indiqué. Les autres effectifs et statistiques utilisent tous les pixels valides. Classes d’altitude fixes pour DTM/DSM, indépendantes du shader ; classes Geomapia Shader Height pour nDSM. Bornes inférieures incluses et supérieures exclues, sauf dernière borne de l’histogramme. Le nDSM est une différence de modèles, pas une mesure validée de hauteur d’arbres ou de bâtiments. Les altitudes sont supposées exprimées en mètres pour les fichiers locaux sans unité déclarée. Les textes sont générés par des règles descriptives à partir des statistiques ; ils ne déduisent ni les processus géomorphologiques, ni l’occupation du sol, ni la localisation des classes. La dénivellation totale désigne la différence entre les altitudes maximale et minimale. Les extrema sont recherchés sur toutes les cellules valides ; les extrema locaux du MNT utilisent un voisinage de 3 × 3 cellules (8 voisins valides, inégalité stricte). La liste est limitée à cinq cellules par extrême global et dix par type d’extrême local ; les effectifs indiquent tous les candidats. Ce critère ne mesure pas la proéminence et ne détecte pas les sommets plats.</p></details><footer>Conception : <a href="https://brahimjaziri.jimdofree.com/">Brahim Jaziri</a> · <a href="https://geomapia.tn/">Geomapia</a><br>'''+('Source : rasters locaux fournis par l’utilisateur.' if local else 'Source : Google GEM-15 v1.1 — This dataset is produced by Google. CC BY 4.0.')+'</footer></main></body></html>'
+    warning='' if not errors else _t('gt679')+ '<br>'.join(escape(e) for e in errors)+'</p>'
+    return _t('gt681')+''.join(lead)+_t('gt682')+table([r[0] for r in results],global_cols)+'''</details></section>'''+warning+''.join(sections)+_t('gt684')+(_t('gt685') if local else 'Source : Google GEM-15 v1.1 — This dataset is produced by Google. CC BY 4.0.')+'</footer></main></body></html>'
 
 
 def write_reports(paths,folder,local=False,polygon_counts=None,progress=None,points_out=None):
@@ -274,10 +280,10 @@ def write_reports(paths,folder,local=False,polygon_counts=None,progress=None,poi
         ds=None
         try:
             ds=gdal.Open(str(path),gdal.GA_ReadOnly)
-            if ds is None: raise RuntimeError('Raster illisible.')
+            if ds is None: raise RuntimeError(_t('gt688'))
             results.append(describe(ds,role,zone,polygon_counts,lambda f:progress((i+f)/len(paths),role) if progress else None))
         except Exception as e:
-            if str(e)=='Statistiques annulées.': raise
+            if str(e)==_t('gt450'): raise
             errors.append(role+' : '+str(e))
         finally: ds=None
     if not results: raise RuntimeError('; '.join(errors))

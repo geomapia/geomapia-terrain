@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Pure release validation, independent of QGIS and Qt."""
+from .language import tr as _t
 import re
 from urllib.parse import urlsplit
 
@@ -12,13 +13,13 @@ REPOSITORY_XML = 'https://geomapia.tn/plugins/plugins.xml'
 def version_tuple(value):
     m = re.fullmatch(r'v?(\d{1,6})\.(\d{1,6})\.(\d{1,6})', str(value))
     if not m:
-        raise ValueError('Version stable x.y.z attendue.')
+        raise ValueError(_t('gt739'))
     return tuple(map(int, m.groups()))
 
 
 def release_info(data, installed):
     if not isinstance(data, dict) or data.get('draft') is not False or data.get('prerelease') is not False:
-        raise ValueError('Version publique stable non disponible.')
+        raise ValueError(_t('gt742'))
     version = '.'.join(map(str, version_tuple(data.get('tag_name'))))
     if version_tuple(version) <= version_tuple(installed):
         return None
@@ -27,7 +28,7 @@ def release_info(data, installed):
     names = ('geomapia_terrain.' + version + '.zip', 'Geomapia_Terrain_' + version + '.zip')
     assets = data.get('assets', [])
     if not isinstance(assets, list):
-        raise ValueError('Liste des fichiers invalide.')
+        raise ValueError(_t('gt746'))
     for name in names:
         expected = RELEASES + '/download/' + tag + '/' + name
         for asset in assets:
@@ -35,5 +36,5 @@ def release_info(data, installed):
                     asset.get('state') == 'uploaded' and asset.get('browser_download_url') == expected):
                 return {'version': version, 'download': expected,
                         'page': RELEASES + '/tag/' + tag,
-                        'notes': str(data.get('body') or 'Aucune note de version.')[:6000]}
-    raise ValueError('Nouvelle version trouvée, mais ZIP installable absent.')
+                        'notes': str(data.get('body') or _t('gt756'))[:6000]}
+    raise ValueError(_t('gt757'))

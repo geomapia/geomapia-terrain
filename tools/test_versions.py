@@ -1,11 +1,8 @@
-"""Tests hors QGIS. Usage : python test_versions.py geomapia_terrain.1.1.0.zip"""
-import sys, zipfile, unittest, copy
-from types import ModuleType
+"""Run against local 1.2.0 sources with python -B tools/test_versions.py."""
+import sys, unittest
 from pathlib import Path
-zpath=Path(sys.argv.pop(1))
-with zipfile.ZipFile(zpath) as z:
-    assert z.testzip() is None
-    m=ModuleType('update_logic'); exec(compile(z.read('geomapia_terrain/update_logic.py'),'update_logic.py','exec'),m.__dict__)
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from geomapia_terrain import update_logic as m
 
 def release(v='1.0.1'):
     tag='v'+v; name='geomapia_terrain.'+v+'.zip'

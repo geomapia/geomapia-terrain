@@ -1,32 +1,33 @@
 # -*- coding: utf-8 -*-
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Export and display the exact points already calculated for the reports."""
+from .language import tr as _t, decimal
 import json
 import math
 from pathlib import Path
 
 KINDS = {
-    'maximum': ('Point culminant', '#bd272d', 'triangle', '4.2'),
-    'minimum': ('Point d’altitude minimale', '#175dba', 'diamond', '4.2'),
-    'sommet_local': ('Sommet topographique local', '#e88b23', 'triangle', '3.0'),
-    'point_bas_local': ('Minimum topographique local', '#21a9bb', 'circle', '3.0'),
+    'maximum': ('gt481', '#bd272d', 'triangle', '4.2'),
+    'minimum': ('gt484', '#175dba', 'diamond', '4.2'),
+    'sommet_local': ('gt487', '#e88b23', 'triangle', '3.0'),
+    'point_bas_local': ('gt489', '#21a9bb', 'circle', '3.0'),
 }
 
 
 MODEL_NAMES = {
-    'DTM': 'Points remarquables du relief',
-    'DSM': 'Points remarquables de la surface',
-    'nDSM': 'Points remarquables des hauteurs relatives',
+    'DTM': 'gt492',
+    'DSM': 'gt493',
+    'nDSM': 'gt494',
 }
 POINT_NAMES = {
     'DTM': {key: spec[0] for key, spec in KINDS.items()},
-    'DSM': {'maximum': 'Point de surface le plus élevé', 'minimum': 'Point de surface le plus bas'},
-    'nDSM': {'maximum': 'Point de hauteur relative maximale', 'minimum': 'Point de hauteur relative minimale'},
+    'DSM': {'maximum': 'gt495', 'minimum': 'gt496'},
+    'nDSM': {'maximum': 'gt497', 'minimum': 'gt498'},
 }
 
 
 def point_name(role, kind):
-    return POINT_NAMES[role][kind]
+    return _t(POINT_NAMES[role][kind])
 
 
 def export_points(rows, folder):
@@ -43,7 +44,7 @@ def export_points(rows, folder):
             skipped += 1; continue
         role, kind = p['produit'], p['categorie_point']
         if role not in ('DTM', 'DSM', 'nDSM') or kind not in KINDS:
-            raise ValueError('Type de point non reconnu.')
+            raise ValueError(_t('gt503'))
         key = (int(p['ligne']), int(p['colonne']))
         cells = grouped.setdefault(role, {})
         cells.setdefault(key, []).append(p)
@@ -56,7 +57,7 @@ def export_points(rows, folder):
             props = dict(modele=role, categorie=kind, type_point=point_name(role, kind),
                          autres_types=' ; '.join(point_name(role, t['categorie_point']) for t in pts[1:]),
                          rang=int(p['rang_point']), valeur_m=z,
-                         etiquette=f'{z:.1f} m'.replace('.', ','),
+                         etiquette=decimal(f'{z:.1f} m'),
                          longitude=float(p['longitude']), latitude=float(p['latitude']),
                          ligne=int(p['ligne']), colonne=int(p['colonne']))
             features.append(dict(type='Feature', geometry=dict(type='Point', coordinates=[props['longitude'], props['latitude']]), properties=props))
@@ -85,8 +86,8 @@ def load_points(paths, folder, visible):
         if role not in paths: continue
         path = paths[role]
         try:
-            layer = QgsVectorLayer(str(path), MODEL_NAMES[role], 'ogr')
-            if not layer.isValid(): raise RuntimeError('Couche GeoJSON illisible.')
+            layer = QgsVectorLayer(str(path), _t(MODEL_NAMES[role]), 'ogr')
+            if not layer.isValid(): raise RuntimeError(_t('gt516'))
             values = {f['categorie'] for f in layer.getFeatures()}
             categories = []
             for key,(label,color,shape,size) in KINDS.items():
@@ -98,15 +99,20 @@ def load_points(paths, folder, visible):
             fmt = QgsTextFormat(); fmt.setFont(QFont('Arial',10)); fmt.setSize(10); fmt.setColor(QColor('#202020'))
             buffer = QgsTextBufferSettings(); buffer.setEnabled(True); buffer.setSize(0.9); buffer.setColor(QColor('white')); fmt.setBuffer(buffer)
             settings.setFormat(fmt); layer.setLabeling(QgsVectorLayerSimpleLabeling(settings)); layer.setLabelsEnabled(True)
+            layer.setDisplayExpression('"type_point" || \' — \' || "etiquette"')
+            layer.setMapTipTemplate(
+                '<b>[% "type_point" %]</b><br>' + _t('tip') + ': [% "modele" %]<br>'
+                + _t('value') + ': [% "etiquette" %]<br>' + _t('rank') + ': [% "rang" %]'
+                + '<br>[% "autres_types" %]')
             layer.triggerRepaint()
             try:
                 message,ok=layer.saveNamedStyle(str(path.with_suffix('.qml')))
-                if not ok: warnings.append(role+' : style QML non enregistré ('+str(message)+').')
-            except Exception as exc: warnings.append(role+' : style QML non enregistré ('+str(exc)+').')
+                if not ok: warnings.append(role+_t('gt522')+str(message)+').')
+            except Exception as exc: warnings.append(role+_t('gt522')+str(exc)+').')
             layers.append((role,layer))
-        except Exception as exc: warnings.append(role+' : affichage des points impossible ('+str(exc)+'). GeoJSON conservé.')
+        except Exception as exc: warnings.append(role+_t('gt523')+str(exc)+_t('gt524'))
     if layers:
-        group=project.layerTreeRoot().insertGroup(0,'Points remarquables — '+folder.name)
+        group=project.layerTreeRoot().insertGroup(0,_t('gt525')+folder.name)
         shown=visible if any(role==visible for role,_ in layers) else layers[0][0]
         for role,layer in layers:
             project.addMapLayer(layer,False); node=group.addLayer(layer)

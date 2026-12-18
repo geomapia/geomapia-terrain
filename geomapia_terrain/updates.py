@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Non-blocking update checks; never installs or runs remote code."""
+from .language import tr as _t
 import configparser
 import json
 import time
@@ -61,7 +62,7 @@ class UpdateChecker(QObject):
         if self.reply is not None:
             if manual:
                 self.manual = True
-                self.iface.messageBar().pushMessage('Geomapia Terrain', 'Vérification déjà en cours…', duration=4)
+                self.iface.messageBar().pushMessage('Geomapia Terrain', _t('gt762'), duration=4)
             return
         if not manual:
             if not self.enabled():
@@ -91,7 +92,7 @@ class UpdateChecker(QObject):
         except Exception as e:
             self._cancel_reply()
             if manual:
-                self.info('Vérification impossible : ' + str(e))
+                self.info(_t('gt765') + str(e))
 
     def timeout(self):
         if self.reply is not None:
@@ -129,18 +130,18 @@ class UpdateChecker(QObject):
         try:
             status = reply.attribute(QNetworkRequest.HttpStatusCodeAttribute)
             if self.timed_out:
-                raise ValueError('Délai réseau dépassé.')
+                raise ValueError(_t('gt766'))
             if status == 404:
-                raise ValueError('Aucune release publique accessible ; le dépôt peut être privé ou non publié.')
+                raise ValueError(_t('gt767'))
             if status in (403,429):
-                raise ValueError('Accès GitHub limité ou refusé ; réessayer ultérieurement.')
+                raise ValueError(_t('gt768'))
             if reply.error() != QNetworkReply.NoError or status != 200:
-                raise ValueError('Service indisponible (HTTP ' + str(status or '—') + ').')
+                raise ValueError(_t('gt769') + str(status or '—') + ').')
             if reply.url().toString() != API:
-                raise ValueError('Adresse de réponse inattendue.')
+                raise ValueError(_t('gt770'))
             raw = bytes(reply.readAll())
             if len(raw) > 2_000_000:
-                raise ValueError('Réponse trop volumineuse.')
+                raise ValueError(_t('gt771'))
             result = release_info(json.loads(raw.decode('utf-8')), installed_version())
         except Exception as e:
             error = str(e)
@@ -150,11 +151,11 @@ class UpdateChecker(QObject):
             return
         if error:
             if manual:
-                self.info('Vérification impossible : '+error)
+                self.info(_t('gt765')+error)
             return
         if result is None:
             if manual:
-                self.info('Vous utilisez la version la plus récente (ou une version plus récente que celle publiée).')
+                self.info(_t('gt772'))
             return
         if not manual and self.settings.value(SET+'ignored_version','',type=str)==result['version']:
             return
@@ -164,8 +165,8 @@ class UpdateChecker(QObject):
         else:
             # Automatic checks never interrupt a running geographic treatment.
             bar = self.iface.messageBar()
-            self.notice = bar.createMessage('Geomapia Terrain', 'Version '+result['version']+' disponible.')
-            button = QPushButton('Détails…', self.notice)
+            self.notice = bar.createMessage('Geomapia Terrain', _t('gt774')+result['version']+_t('gt775'))
+            button = QPushButton(_t('gt776'), self.notice)
             button.clicked.connect(lambda checked=False: self.open_notice(result))
             self.notice.layout().addWidget(button)
             bar.pushWidget(self.notice, duration=0)
@@ -187,14 +188,22 @@ class UpdateChecker(QObject):
         box = QMessageBox(self.iface.mainWindow())
         from qgis.PyQt.QtCore import Qt
         box.setTextFormat(Qt.PlainText)
-        box.setWindowTitle('Geomapia Terrain — Mise à jour')
-        box.setText('Une nouvelle version est disponible : '+result['version'])
-        box.setInformativeText('Version installée : '+installed_version()+'\n\nTéléchargez le ZIP officiel, vérifiez les prérequis de la version, puis installez-le depuis le gestionnaire des extensions QGIS. Sauvegardez votre projet avant la mise à jour.')
-        box.setDetailedText(result['notes'])
-        download = box.addButton('Télécharger le ZIP', QMessageBox.AcceptRole)
-        notes = box.addButton('Voir les nouveautés', QMessageBox.ActionRole)
-        ignore = box.addButton('Ignorer cette version', QMessageBox.ActionRole)
-        later = box.addButton('Plus tard', QMessageBox.RejectRole)
+        box.setWindowTitle(_t('gt777'))
+        box.setText(_t('gt778')+result['version'])
+        box.setInformativeText(_t('gt779')+installed_version()+_t('gt780'))
+        # Keep the publisher's notes accessible without translating third-party text.
+        from qgis.PyQt.QtWidgets import QPlainTextEdit
+        details = QPlainTextEdit(box)
+        details.setReadOnly(True)
+        details.setPlainText(result['notes'])
+        details.setMaximumHeight(155)
+        details.setMinimumWidth(320)
+        box.layout().addWidget(details, box.layout().rowCount(), 0, 1,
+                               box.layout().columnCount())
+        download = box.addButton(_t('gt781'), QMessageBox.AcceptRole)
+        notes = box.addButton(_t('gt782'), QMessageBox.ActionRole)
+        ignore = box.addButton(_t('gt783'), QMessageBox.ActionRole)
+        later = box.addButton(_t('gt784'), QMessageBox.RejectRole)
         box.setDefaultButton(later)
         box.setEscapeButton(later)
         box.exec_()
