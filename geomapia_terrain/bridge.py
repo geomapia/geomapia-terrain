@@ -1,12 +1,10 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 # -*- coding: utf-8 -*-
 """Passerelle QGIS / Global Mapper 22.
-Exécuter depuis l'éditeur de la console Python de QGIS.
+Module interne de Geomapia Terrain.
 """
 from .language import tr as _t, select_item
 from pathlib import Path
-from datetime import datetime
-import os
 import math
 from osgeo import gdal
 from .relief import PALETTE, LUMINOSITE
@@ -38,6 +36,8 @@ def relief_definition():
 
 
 def quote(path):
+    if any(ord(c) < 32 or c in '"\u0085\u2028\u2029' for c in str(path)):
+        raise ValueError(_t('gm_path'))
     # Chemins absolus Windows; les guillemets ne sont pas valides dans un nom Windows.
     return '"' + str(path).replace('\\', '/') + '"'
 

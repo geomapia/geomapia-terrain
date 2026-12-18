@@ -30,8 +30,8 @@ try:
  inst.plugins.markNews=Mock()
  inst.QgsSettingsTree=Mock()
  inst.QgsSettingsTree.node.return_value.childSetting.return_value.value.return_value=False
- for version in ('1.1.0','1.2.0'):
-  obj=install(old if version=='1.0.0' else new.with_name('geomapia_terrain.'+version+'.zip'),version)
+ for version in ('1.0.0','1.1.0','1.1.1','1.2.0'):
+  obj=install(new.with_name('geomapia_terrain.'+version+'.zip'),version)
   inst.plugins.localCache[pkg]=inst.plugins.getInstalledPlugin(pkg,str(dest),False)
   inst.plugins.rebuild()
   row=inst.plugins.all()[pkg]

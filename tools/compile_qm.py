@@ -1,5 +1,5 @@
 from pathlib import Path
-import struct,xml.etree.ElementTree as et
+import json,struct,xml.etree.ElementTree as et
 def u(n):return struct.pack('>I',n)
 def record(tag,b):return bytes([tag])+u(len(b))+b
 def elf(key):
@@ -12,6 +12,11 @@ def elf(key):
  return h or 1
 for f in Path('geomapia_terrain/i18n').glob('*.ts'):
  tree=et.parse(f);ctx=tree.findtext('context/name').encode()
+ messages = tree.findall('context/message')
+ fallback = {m.findtext('source'): m.findtext('translation') for m in messages}
+ if len(messages) != len(fallback) or not all(fallback.values()):
+  raise ValueError(f'Incomplete or duplicate translations in {f}')
+ f.with_suffix('.json').write_bytes((json.dumps(fallback, ensure_ascii=False, indent=2)+'\n').encode('utf-8'))
  data=bytearray();idx=[]
  for row in tree.findall('context/message'):
   src=row.findtext('source').encode()

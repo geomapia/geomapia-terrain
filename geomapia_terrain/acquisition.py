@@ -12,8 +12,6 @@ import uuid
 import shutil
 from pathlib import Path
 from urllib.parse import urljoin
-from urllib.request import Request, urlopen
-from urllib.error import HTTPError, URLError
 import numpy as np
 from osgeo import gdal, ogr, osr
 
@@ -61,20 +59,96 @@ def native_srs(ds):
     return s
 
 
+class TemporaryNetworkError(RuntimeError):
+    """Only transient failures may be retried."""
+
+
+def _read_catalog(url, tick):
+    from qgis.core import QgsNetworkAccessManager
+    from qgis.PyQt.QtCore import QEventLoop, QUrl
+    from qgis.PyQt.QtNetwork import QNetworkRequest
+
+    target = QUrl(url)
+    require(url.startswith(BASE) and target.isValid() and
+            target.adjusted(QUrl.NormalizePathSegments).toString().startswith(BASE),
+            _t('gt007'))
+    request = QNetworkRequest(target)
+    request.setRawHeader(b'User-Agent', ('Geomapia-Terrain/' + REVISION).encode('ascii'))
+    request.setAttribute(QNetworkRequest.RedirectPolicyAttribute,
+                         QNetworkRequest.ManualRedirectPolicy)
+    reply = QgsNetworkAccessManager.instance().get(request)
+    limit = 8 * 1024 * 1024
+    reply.setReadBufferSize(limit + 1)
+    deadline = time.monotonic() + 25
+    loop = QEventLoop()
+    try:
+        while not reply.isFinished():
+            tick()
+            require(reply.bytesAvailable() <= limit, _t('stac_limit'))
+            if time.monotonic() > deadline:
+                raise TemporaryNetworkError(_t('stac_timeout'))
+            loop.processEvents(QEventLoop.AllEvents, 25)
+            if not reply.isFinished():
+                time.sleep(.01)
+        status = reply.attribute(QNetworkRequest.HttpStatusCodeAttribute)
+        if status in (408, 429, 500, 502, 503, 504):
+            raise TemporaryNetworkError(_t('gt011', status, url))
+        if status is None:
+            raise TemporaryNetworkError(_t('gt012', reply.errorString()))
+        require(status == 200 and reply.url() == target,
+                _t('stac_refused', status))
+        require(not reply.error(), _t('stac_read', reply.errorString()))
+        require(reply.bytesAvailable() <= limit, _t('stac_limit'))
+        try:
+            value = json.loads(bytes(reply.read(limit + 1)))
+        except (ValueError, UnicodeError) as exc:
+            raise ValueError(_t('stac_invalid')) from exc
+        require(isinstance(value, dict), _t('stac_invalid'))
+        return value
+    finally:
+        if not reply.isFinished():
+            reply.abort()
+        reply.deleteLater()
+
+
 def get_json(url, tick):
-    require(url.startswith(BASE),_t('gt007'))
-    for i in range(3):
+    for attempt in range(3):
         tick()
         try:
-            with urlopen(Request(url,headers={'User-Agent':'Geomapia-Terrain/1.2.0'}),timeout=25) as f:
-                require(f.geturl().startswith(BASE),_t('gt010'))
-                return json.load(f)
-        except HTTPError as e:
-            if e.code not in (408,429,500,502,503,504) or i==2:
-                raise RuntimeError(_t('gt011', e.code, url)) from e
-        except (URLError,TimeoutError,OSError) as e:
-            if i==2: raise RuntimeError(_t('gt012', e)) from e
-        for _ in range(5*(i+1)): tick(); time.sleep(.2)
+            return _read_catalog(url, tick)
+        except TemporaryNetworkError:
+            if attempt == 2:
+                raise
+        for _ in range(5 * (attempt + 1)):
+            tick()
+            time.sleep(.2)
+
+
+def _proxy_options(url):
+    """Resolve a QGIS proxy for this COG without copying account credentials."""
+    from qgis.core import QgsNetworkAccessManager
+    from qgis.PyQt.QtCore import QUrl
+    from qgis.PyQt.QtNetwork import QNetworkProxy, QNetworkProxyQuery
+    manager = QgsNetworkAccessManager.instance()
+    factory = manager.proxyFactory()
+    proxies = factory.queryProxy(QNetworkProxyQuery(QUrl(url))) if factory else [manager.proxy()]
+    if not proxies:
+        return {}
+    proxy = proxies[0]
+    if proxy.type() in (QNetworkProxy.DefaultProxy, QNetworkProxy.NoProxy):
+        return {}
+    if gdal.GetConfigOption('GDAL_HTTP_PROXY'):
+        return {}
+    host = proxy.hostName()
+    require(proxy.type() == QNetworkProxy.HttpProxy and host and proxy.port()
+            and not proxy.user() and not proxy.password(),
+            _t('proxy_config'))
+    if ':' in host and not host.startswith('['):
+        host = '[' + host + ']'
+    return {'GDAL_HTTP_PROXY': '{}:{}'.format(host, proxy.port())}
+
+
+
 
 
 def discover(bbox,tick):
@@ -256,12 +330,20 @@ def acquire(rect,poly,roles,folder,progress):
         ra=rank() if need_a else None; rb=rank() if need_b else None
         pa,pb,pr=(arr(),arr(),rank()) if both else (None,None,None)
         sources={}; total=len(items)*(int(need_a)+int(need_b)); done=0
+        proxy_set = False
         for item in items:
             nominal=mask([project_geom(rectangle(item['bbox']),wgs,target,.005)],gt,shape,target)
             a=b=None; sources[item['id']]={}
             for role,needed in [('dtm',need_a),('dsm',need_b)]:
                 if not needed: continue
                 step(10+int(65*done/total),_t('gt118', item['id'], role.upper()))
+                if not proxy_set:
+                    url = item['assets'][role]['href']
+                    require(url.startswith(BASE), _t('gt041'))
+                    for key, value in _proxy_options(url).items():
+                        previous[key] = gdal.GetThreadLocalConfigOption(key)
+                        gdal.SetThreadLocalConfigOption(key, value)
+                    proxy_set = True
                 values=fetch(item,role,gt,shape,target,tick)
                 if role=='dtm': a=values
                 else: b=values

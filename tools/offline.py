@@ -2,7 +2,6 @@ def run(env,ctx):
  globals().update(env);globals().update(ctx)
  import xml.etree.ElementTree as et
  from geomapia_terrain import bridge,update_logic
- from urllib.error import HTTPError
  from geomapia_terrain.height_classes import classify
  from geomapia_terrain.point_layers import export_points
  def fails(fn,txt):
@@ -92,15 +91,23 @@ def run(env,ctx):
  print('PASS units, mismatched grids, empty path, GDAL restore')
  bad=root/'bad';bad.mkdir();rect=QgsRectangle(9.56,36.1,9.57,36.11)
  def test_acq(progress):return a.acquire(rect,None,['DTM'],bad,progress)
- with patch.object(a,'urlopen',side_effect=HTTPError(a.COLLECTION,503,'test',None,None)) as net,patch.object(a.time,'sleep'):
+ with patch.object(a,'_read_catalog',side_effect=a.TemporaryNetworkError('HTTP 503')) as net,patch.object(a.time,'sleep'):
   fails(lambda:test_acq(lambda *_:True),'HTTP 503');assert net.call_count==3 and not list(bad.iterdir())
  fails(lambda:test_acq(lambda *_:False),('annulée' if fr else 'cancelled'));assert not list(bad.iterdir())
  fake={'id':'gem-15_w9s36','bbox':[9,36,10,37],'assets':{'dtm':{'proj:epsg':32632,'proj:transform':[15,0,500000,0,-15,4000000],'href':a.BASE+'sample.tif'}}}
  with patch.object(a,'_read_cog',side_effect=[RuntimeError('IReadBlock failed'),42]) as retry:
   assert a.fetch(fake,'dtm',None,None,None,lambda:None)==42 and retry.call_count==2
- with patch.object(a,'discover',return_value=[fake]),patch.object(a,'fetch',side_effect=lambda i,r,t,s,*_:np.ones(s,dtype=np.float32)):
+ key='GDAL_HTTP_PROXY'
+ previous=gdal.GetThreadLocalConfigOption(key)
+ def fetch(i,r,t,s,*_):
+  assert gdal.GetThreadLocalConfigOption(key)=='localhost:3198'
+  return np.ones(s,dtype=np.float32)
+ with patch.object(a,'discover',return_value=[fake]),patch.object(a,'fetch',side_effect=fetch),patch.object(a,'_proxy_options',return_value={key:'localhost:3198'}):
   fails(lambda:test_acq(lambda n,m:n<98),('annulée' if fr else 'cancelled'));assert not list(bad.iterdir())
+  assert gdal.GetThreadLocalConfigOption(key)==previous
   test_acq(lambda *_:True);assert (bad/'DTM.tif').is_file()
+  assert gdal.GetThreadLocalConfigOption(key)==previous
+  print('PASS GDAL proxy restoration on success and cancellation')
  print('PASS 503 x3, cancellation before/after write, cleanup, synthetic recovery')
  d.mode.setCurrentIndex(5);iface.canvas.setExtent(rect)
  with patch.object(QMessageBox,'information'),patch.object(QMessageBox,'warning'):

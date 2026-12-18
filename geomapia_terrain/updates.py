@@ -45,7 +45,7 @@ class UpdateChecker(QObject):
         self.startup.start(15000)
 
     def enabled(self):
-        return self.settings.value(SET+'enabled', True, type=bool)
+        return self.settings.value(SET+'enabled', False, type=bool)
 
     def set_enabled(self, value):
         self.settings.setValue(SET+'enabled', bool(value))
@@ -87,12 +87,18 @@ class UpdateChecker(QObject):
             if hasattr(QNetworkRequest, 'RedirectPolicyAttribute'):
                 req.setAttribute(QNetworkRequest.RedirectPolicyAttribute, QNetworkRequest.ManualRedirectPolicy)
             self.reply = QgsNetworkAccessManager.instance().get(req)
+            self.reply.setReadBufferSize(2_000_001)
+            self.reply.readyRead.connect(self.guard_size)
             self.reply.finished.connect(self.finished)
             self.deadline.start(15000)
         except Exception as e:
             self._cancel_reply()
             if manual:
                 self.info(_t('gt765') + str(e))
+
+    def guard_size(self):
+        if self.reply is not None and self.reply.bytesAvailable() > 2_000_000:
+            self.reply.abort()
 
     def timeout(self):
         if self.reply is not None:

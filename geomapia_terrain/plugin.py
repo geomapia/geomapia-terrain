@@ -2,7 +2,8 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Geomapia Terrain 1.2.0."""
 from .language import tr as _t, ask, select_item, choose, preference, language, activate, LANGUAGES
-import os
+import sys
+import re
 import traceback
 import shutil
 from pathlib import Path
@@ -52,6 +53,35 @@ def set_height_style(layer):
     shader.setRasterShaderFunction(ramp)
     layer.setRenderer(QgsSingleBandPseudoColorRenderer(layer.dataProvider(),1,shader))
     layer.triggerRepaint()
+
+
+def checked_mapper(value):
+    """Only launch a local Windows executable explicitly chosen by the user."""
+    path = Path(value)
+    if (sys.platform != 'win32' or not path.is_absolute()
+            or not re.fullmatch(r'[A-Za-z]:', path.drive)
+            or not path.is_file() or path.is_symlink()):
+        raise RuntimeError(_t('gm_exe'))
+    path = path.resolve(strict=True)
+    if (not re.fullmatch(r'[A-Za-z]:', path.drive)
+            or not re.fullmatch(r'global[ _]?mapper(?:[ _-]?\d+(?:\.\d+)*)?(?:_64bit)?\.exe',
+                                path.name, re.IGNORECASE)):
+        raise RuntimeError(_t('gm_name'))
+    return str(path)
+
+
+def confirm_mapper(parent, exe, workspace):
+    exe = checked_mapper(exe)
+    workspace = workspace.resolve(strict=True)
+    if workspace.suffix.lower() != '.gmw' or not workspace.is_file():
+        raise RuntimeError(_t('gm_project'))
+    if ask(parent, _t('gm_title'), _t('gm_prompt', exe, workspace),
+           QMessageBox.Yes | QMessageBox.No, QMessageBox.No) != QMessageBox.Yes:
+        return False
+    result = QProcess.startDetached(checked_mapper(exe), [str(workspace)])
+    if not (result[0] if isinstance(result, tuple) else result):
+        raise RuntimeError(_t('gt468'))
+    return True
 
 
 class GeomapiaTerrain:
@@ -279,6 +309,7 @@ class TerrainDialog(QDialog):
         known_exe=Path(r'C:\Program Files\GlobalMapper22.0_64bit\global_mapper22.0.exe')
         saved_exe=self.settings.value(SET+'exe','',type=str)
         self.exe=QLineEdit(saved_exe or (str(known_exe) if known_exe.is_file() else '')); self.exe.setPlaceholderText(_t('gt334'))
+        self.launch.setEnabled(sys.platform == 'win32')
         export_form.addRow('Global Mapper.exe',self.browse_row(self.exe,'exe'))
         self.mode.setToolTip(_t('resolution') + ': 15 m (GEM-15)')
         self.export.setToolTip(_t('export') + ' · Global Mapper')
@@ -626,7 +657,8 @@ class TerrainDialog(QDialog):
         if not base.is_dir(): raise RuntimeError(_t('gt412'))
         relief=SHADER_RELIEF
         exe=self.exe.text().strip()
-        if self.export.isChecked() and self.launch.isChecked() and exe and not Path(exe).is_file(): raise RuntimeError(_t('gt413'))
+        if self.export.isChecked() and self.launch.isChecked():
+            exe = checked_mapper(exe)
         self.settings.setValue(SET+'palette_mode',self.palette_mode.currentData()); self.settings.setValue(SET+'qgis_style',self.style.currentData()); self.settings.setValue(SET+'folder',str(base)); self.settings.setValue(SET+'shader',relief); self.settings.setValue(SET+'exe',exe)
         mode=self.mode.currentIndex()
         if mode!=4:
@@ -781,11 +813,10 @@ class TerrainDialog(QDialog):
         if scripts and self.launch.isChecked():
             workspace=scripts[visible].with_suffix('.gmw')
             try:
-                if exe:
-                    result=QProcess.startDetached(exe,[str(workspace)])
-                    if not (result[0] if isinstance(result,tuple) else result): raise RuntimeError(_t('gt468'))
-                elif not QDesktopServices.openUrl(QUrl.fromLocalFile(str(workspace))): raise RuntimeError(_t('gt469'))
-                launch_msg=_t('gt470')
+                if confirm_mapper(self, exe, workspace):
+                    launch_msg = _t('gt470')
+                else:
+                    launch_msg = _t('gm_cancel')
             except Exception as exc: launch_msg=_t('gt471')+str(exc)+_t('gt472')
         if warnings:
             with (folder/'LISEZ_MOI.txt').open('a',encoding='utf-8') as f: f.write(_t('gt473')+'\n'.join(warnings))

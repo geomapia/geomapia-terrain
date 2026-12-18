@@ -15,7 +15,18 @@ def clear(obj):
 def main():
  if mode=='migration':
   sys.path.append(str(Path(os.environ['QGIS_PREFIX_PATH'])/'python/plugins'))
-  prev=install(old,'1.1.0')
+  version=sys.argv[5] if len(sys.argv)>5 else '1.1.0'
+  path=new.with_name('first-1.2.0.zip' if version=='1.2.0' else 'geomapia_terrain.'+version+'.zip')
+  prev=install(path,version)
+  from geomapia_terrain.update_logic import release_info,RELEASES
+  proposal={'tag_name':'v1.2.0','draft':False,'prerelease':False,'assets':[dict(name=new.name,state='uploaded',browser_download_url=RELEASES+'/download/v1.2.0/'+new.name)]}
+  info=release_info(proposal,version)
+  if version=='1.2.0':
+   assert info is None
+   prev.dialog.language_combo.setCurrentIndex(prev.dialog.language_combo.findData('en'));app.processEvents()
+   prev.updater.set_enabled(False)
+  else:assert info['version']=='1.2.0'
+  print('PASS release selection',version)
   prev.dialog.settings.setValue('GeomapiaTerrain/palette_mode','absolute');prev.dialog.settings.sync()
   clear(prev)
  obj=install(new,'1.2.0'); d=obj.dialog
@@ -24,13 +35,25 @@ def main():
  for code in ('en','fr'):
   from qgis.PyQt.QtCore import QTranslator
   q=QTranslator()
+  fallback=json.loads((dest/'i18n'/('terrain_'+code+'.json')).read_bytes())
   assert q.load(str(dest/'i18n'/('terrain_'+code+'.qm')))
   for row in et.parse(dest/'i18n'/('terrain_'+code+'.ts')).findall('context/message'):
-   assert q.translate(lang.CONTEXT,row.findtext('source'))==row.findtext('translation'),row.findtext('source')
- print('PASS TS/QM')
+   assert q.translate(lang.CONTEXT,row.findtext('source'))==row.findtext('translation')==fallback[row.findtext('source')],row.findtext('source')
+ print('PASS TS/QM/JSON')
+ assert not list(plugins.glob('*gem15*'))
+ assert all(d.tabs.tabToolTip(i) for i in range(4))
+ assert sum(b.text()==lang.tr('gt367') for b in d.findChildren(QPushButton))==4
+ assert any(l.openExternalLinks() and 'brahimjaziri.jimdofree.com' in l.text() and 'geomapia.tn' in l.text() for l in d.findChildren(QLabel))
+ print('PASS tabs/links/help')
  if mode=='resume':
   assert lang.preference()==sys.argv[4] and lang.language()==sys.argv[4]
   print('PASS persistent language',lang.language());unload(obj);return
+ if mode=='migration' and version=='1.2.0':
+  assert lang.preference()==lang.language()=='en' and not obj.updater.enabled()
+  assert d.palette_mode.currentData()=='absolute'
+  d.language_combo.setCurrentIndex(d.language_combo.findData('auto'));app.processEvents()
+  d=obj.dialog
+  print('PASS same version replacement, language, opt-out, palette, return to automatic')
  assert lang.preference()=='auto'
  assert lang.language()==('fr' if sys.argv[3].startswith('fr') else 'en'),lang.language()
  if mode=='migration':assert d.palette_mode.currentData()=='absolute'
@@ -85,6 +108,9 @@ def main():
  print('DIALOGS',dialogs)
  assert ('Oui' if fr else 'Yes') in dialogs[-1] and ('Télécharger le ZIP' if fr else 'Download ZIP') in dialogs[0]
  print('PASS translated update & confirmation')
+ if mode in ('guards','live'):
+  import importlib
+  importlib.import_module(mode).run(globals(),locals())
  if mode in ('clean','migration'):
   import offline
   offline.run(globals(),locals())

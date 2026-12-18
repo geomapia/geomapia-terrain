@@ -2,7 +2,7 @@
 """Plugin-scoped Qt translator. The host Qt translator is never replaced."""
 import re
 from pathlib import Path
-from xml.etree import ElementTree
+import json
 
 SETTING = 'GeomapiaTerrain/language'
 LANGUAGES = {'fr': 'Français', 'en': 'English'}
@@ -51,9 +51,7 @@ def activate():
     fallback = {}
     if translator is None or not translator.load(str(stem.with_suffix('.qm'))):
         translator = None
-        root = ElementTree.parse(stem.with_suffix('.ts'))
-        fallback = {m.findtext('source'): m.findtext('translation')
-                    for m in root.findall('context/message')}
+        fallback = json.loads(stem.with_suffix('.json').read_text(encoding='utf-8'))
     _translator, _fallback, _current = translator, fallback, code
     return code
 

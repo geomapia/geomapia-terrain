@@ -98,11 +98,6 @@
       <translation>URL STAC hors source officielle</translation>
     </message>
     <message>
-      <source>gt010</source>
-      <extracomment>Redirection hors source officielle</extracomment>
-      <translation>Redirection hors source officielle</translation>
-    </message>
-    <message>
       <source>gt011</source>
       <extracomment>Catalogue GEM-15 : HTTP @0 (@1)</extracomment>
       <translation>Catalogue GEM-15 : HTTP @0 (@1)</translation>
@@ -734,8 +729,8 @@
     </message>
     <message>
       <source>gt334</source>
-      <extracomment>Facultatif : association Windows .gmw</extracomment>
-      <translation>Facultatif : association Windows .gmw</translation>
+      <extracomment>Exécutable local requis pour ouvrir le projet</extracomment>
+      <translation>Exécutable local requis pour ouvrir le projet</translation>
     </message>
     <message>
       <source>gt336</source>
@@ -774,8 +769,8 @@
     </message>
     <message>
       <source>gt348</source>
-      <extracomment>Vérifier automatiquement les mises à jour (une fois par jour)</extracomment>
-      <translation>Vérifier automatiquement les mises à jour (une fois par jour)</translation>
+      <extracomment>Vérifier les mises à jour sur GitHub chaque jour</extracomment>
+      <translation>Vérifier les mises à jour sur GitHub chaque jour</translation>
     </message>
     <message>
       <source>gt349</source>
@@ -784,8 +779,8 @@
     </message>
     <message>
       <source>gt350</source>
-      <extracomment>Vérification via GitHub Releases, sans compte. Aucun envoi de données de projet ; aucune installation automati</extracomment>
-      <translation>Vérification via GitHub Releases, sans compte. Aucun envoi de données de projet ; aucune installation automatique. Dépôt public requis.</translation>
+      <extracomment>Privilégiez le gestionnaire QGIS. La vérification GitHub est facultative et désactivée par défaut sur un nouveau profil. Aucune donnée du projet n’est envoyée. Aucune installation automatique.</extracomment>
+      <translation>Privilégiez le gestionnaire QGIS. La vérification GitHub est facultative et désactivée par défaut sur un nouveau profil. Aucune donnée du projet n’est envoyée. Aucune installation automatique.</translation>
     </message>
     <message>
       <source>gt351</source>
@@ -856,7 +851,7 @@
 2. Le shader relief est intégré aux s</extracomment>
       <translation>1. Cocher le groupe Export et interopérabilité uniquement si nécessaire.
 2. Le shader relief est intégré aux scripts .gms ; aucune installation préalable de shader. Dans Global Mapper, utiliser File &gt; Run Script &gt; Main View.
-3. Facultatif : cocher l’ouverture du projet .gmw (expérimental) et indiquer le chemin de Global Mapper.exe si nécessaire. Sauvegarder sa session avant ouverture.
+3. Pour ouvrir le .gmw sous Windows, indiquez l’exécutable local de Global Mapper. Enregistrez votre session et vérifiez les deux chemins avant de confirmer.
 4. Cliquer sur Exécuter. Laisser l’export décoché pour travailler uniquement dans QGIS.</translation>
     </message>
     <message>
@@ -1071,11 +1066,6 @@ Journal : </translation>
       <source>gt412</source>
       <extracomment>Choisir un dossier de destination existant.</extracomment>
       <translation>Choisir un dossier de destination existant.</translation>
-    </message>
-    <message>
-      <source>gt413</source>
-      <extracomment>Le chemin Global Mapper.exe est invalide.</extracomment>
-      <translation>Le chemin Global Mapper.exe est invalide.</translation>
     </message>
     <message>
       <source>gt415</source>
@@ -1333,11 +1323,6 @@ Points remarquables : GeoJSON WGS84, sommets et minima topographiques locaux non
       <source>gt468</source>
       <extracomment>Lancement refusé.</extracomment>
       <translation>Lancement refusé.</translation>
-    </message>
-    <message>
-      <source>gt469</source>
-      <extracomment>Association .gmw indisponible.</extracomment>
-      <translation>Association .gmw indisponible.</translation>
     </message>
     <message>
       <source>gt470</source>
@@ -2306,6 +2291,81 @@ Téléchargez le ZIP officiel, vérifiez les prérequis de la version, puis inst
       <source>gt611</source>
       <extracomment>exacts</extracomment>
       <translation>exacts</translation>
+    </message>
+    <message>
+      <source>gm_path</source>
+      <extracomment>Chemin incompatible avec un script Global Mapper.</extracomment>
+      <translation>Chemin incompatible avec un script Global Mapper.</translation>
+    </message>
+    <message>
+      <source>gm_exe</source>
+      <extracomment>Sélectionnez un exécutable local de Global Mapper sous Windows.</extracomment>
+      <translation>Sélectionnez un exécutable local de Global Mapper sous Windows.</translation>
+    </message>
+    <message>
+      <source>gm_name</source>
+      <extracomment>Nom ou chemin Global Mapper non reconnu. Utilisez le script .gms.</extracomment>
+      <translation>Nom ou chemin Global Mapper non reconnu. Utilisez le script .gms.</translation>
+    </message>
+    <message>
+      <source>gm_project</source>
+      <extracomment>Projet .gmw invalide.</extracomment>
+      <translation>Projet .gmw invalide.</translation>
+    </message>
+    <message>
+      <source>gm_cancel</source>
+      <extracomment>
+Ouverture annulée. Fichiers exportés conservés.</extracomment>
+      <translation>
+Ouverture annulée. Fichiers exportés conservés.</translation>
+    </message>
+    <message>
+      <source>gm_title</source>
+      <extracomment>Confirmer le lancement de Global Mapper</extracomment>
+      <translation>Confirmer le lancement de Global Mapper</translation>
+    </message>
+    <message>
+      <source>gm_prompt</source>
+      <extracomment>Enregistrez votre session. Lancez ce programme uniquement si vous faites confiance à cet exécutable et à ce projet.
+
+@0
+
+@1</extracomment>
+      <translation>Enregistrez votre session. Lancez ce programme uniquement si vous faites confiance à cet exécutable et à ce projet.
+
+@0
+
+@1</translation>
+    </message>
+    <message>
+      <source>stac_limit</source>
+      <extracomment>Le document STAC dépasse 8 Mio.</extracomment>
+      <translation>Le document STAC dépasse 8 Mio.</translation>
+    </message>
+    <message>
+      <source>stac_timeout</source>
+      <extracomment>Délai du catalogue GEM-15 dépassé.</extracomment>
+      <translation>Délai du catalogue GEM-15 dépassé.</translation>
+    </message>
+    <message>
+      <source>stac_refused</source>
+      <extracomment>Réponse STAC refusée (HTTP @0).</extracomment>
+      <translation>Réponse STAC refusée (HTTP @0).</translation>
+    </message>
+    <message>
+      <source>stac_read</source>
+      <extracomment>Lecture STAC impossible. @0</extracomment>
+      <translation>Lecture STAC impossible. @0</translation>
+    </message>
+    <message>
+      <source>stac_invalid</source>
+      <extracomment>Document STAC invalide.</extracomment>
+      <translation>Document STAC invalide.</translation>
+    </message>
+    <message>
+      <source>proxy_config</source>
+      <extracomment>Proxy complexe ou authentifié. Configurez GDAL_HTTP_PROXY pour les rasters.</extracomment>
+      <translation>Proxy complexe ou authentifié. Configurez GDAL_HTTP_PROXY pour les rasters.</translation>
     </message>
   </context>
 </TS>

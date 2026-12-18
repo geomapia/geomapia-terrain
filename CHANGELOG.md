@@ -11,6 +11,15 @@
 
 **English.** French and English interface with automatic detection of the QGIS user interface language, a persistent manual override and localized reports, messages, statistics and legends. All 1.1.0 processing retained.
 
+#### Correctifs 1.1.1 intégrés dans la version 1.2.0
+
+- Le catalogue STAC utilise le réseau QGIS. Les réponses sont limitées et GDAL reprend les proxys HTTP simples.
+- Les contrôles automatiques GitHub sont désactivés par défaut sur profil neuf. Les préférences enregistrées sont conservées.
+- L’ouverture facultative de Global Mapper exige un exécutable Windows local et une confirmation. Les scripts restent utilisables séparément.
+- Les échecs de conversion WGS84 sont consignés en débogage. Les méthodes scientifiques sont inchangées.
+
+**English.** Includes the 1.1.1 fixes for QGIS networking, response size limits, simple HTTP proxies, optional GitHub checks, explicit confirmation before launching Global Mapper and WGS84 diagnostics. No scientific changes.
+
 ## 1.1.0 — 16 décembre 2026
 
 - Accès direct au catalogue STAC et aux COG de Google GEM-15 v1.1, sans extension tierce. Le mode local reste utilisable hors ligne.

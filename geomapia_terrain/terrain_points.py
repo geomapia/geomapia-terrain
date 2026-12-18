@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Localisation des extrema de cellules, sans interprétation des formes du relief."""
 from .language import tr as _t
+import logging
 import math
 import numpy as np
 
@@ -57,7 +58,8 @@ def locate(ds, summary, progress=None):
             src=srs.Clone(); dst=osr.SpatialReference(); dst.ImportFromEPSG(4326)
             src.SetAxisMappingStrategy(osr.OAMS_TRADITIONAL_GIS_ORDER); dst.SetAxisMappingStrategy(osr.OAMS_TRADITIONAL_GIS_ORDER)
             transform=osr.CoordinateTransformation(src,dst)
-        except Exception: pass
+        except Exception:
+            logging.getLogger(__name__).debug('WGS84 transformation unavailable', exc_info=True)
     rows=[]
     for kind in groups:
         for rank,(z,idx) in enumerate(picks[kind],1):
@@ -67,6 +69,7 @@ def locate(ds, summary, progress=None):
                 try:
                     ll=transform.TransformPoint(xx,yy)
                     if all(math.isfinite(t) for t in ll[:2]) and -180<=ll[0]<=180 and -90<=ll[1]<=90: lon,lat=ll[:2]
-                except Exception: pass
+                except Exception:
+                    logging.getLogger(__name__).debug('Point transformation unavailable', exc_info=True)
             rows.append(dict(produit=role,type='point',categorie_point=kind,rang_point=rank,valeur_point_m=z,nb_candidats=counts[kind],ligne=row,colonne=col,x=xx if srs is not None else None,y=yy if srs is not None else None,scr_point=crs,longitude=lon,latitude=lat,source=ds.GetDescription()))
     return rows,counts

@@ -2,7 +2,6 @@
 """Pure release validation, independent of QGIS and Qt."""
 from .language import tr as _t
 import re
-from urllib.parse import urlsplit
 
 REPO = 'geomapia/geomapia-terrain'
 RELEASES = 'https://github.com/' + REPO + '/releases'
