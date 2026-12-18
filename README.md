@@ -2,17 +2,17 @@
 
 Extension QGIS de cartographie et d’analyse du relief. Elle lit directement Google GEM-15 v1.1 et traite aussi des GeoTIFF locaux. Global Mapper est facultatif.
 
-[Guide français](geomapia_terrain/docs/Guide_FR.html) · [English guide](geomapia_terrain/docs/Guide_EN.html)
+[Guide français](https://geomapia.tn/assets/geomapia-terrain/guide-fr.html) · [English guide](https://geomapia.tn/assets/geomapia-terrain/guide-en.html)
 
 Projet Geomapia : https://geomapia.tn. Conception scientifique et fonctionnelle : [Brahim Jaziri](https://brahimjaziri.jimdofree.com/) / [Geomapia](https://geomapia.tn/). Extension QGIS autonome par rapport à Global Mapper. Non publiée dans le dépôt officiel.
 
 ## Installation locale / Local installation
 
-Utilisez le ZIP 1.2.0 fourni pour les essais. Les dépôts publics ne proposent pas encore cette version. Privilégiez le gestionnaire QGIS pour les versions publiées. La vérification GitHub est désactivée par défaut sur un nouveau profil. Un choix enregistré est conservé. Pour une utilisation hors ligne, désactivez cette option. Le catalogue STAC utilise le proxy QGIS. Les rasters passent par GDAL, qui peut nécessiter une configuration distincte pour les proxys authentifiés. L’ouverture facultative de Global Mapper sous Windows exige un fichier .exe local de confiance et une confirmation. Le refus conserve les exports. Pour remplacer la première candidate 1.2.0, réinstallez ce ZIP manuellement et redémarrez QGIS. Les deux paquets ont le même numéro.
+Utilisez le dépôt Geomapia dans QGIS (https://geomapia.tn/plugins/plugins.xml) ou le ZIP officiel. La vérification GitHub est désactivée par défaut sur un nouveau profil. Un choix enregistré est conservé. Pour une utilisation hors ligne, désactivez cette option. Le catalogue STAC utilise le proxy QGIS. Les rasters passent par GDAL, qui peut nécessiter une configuration distincte pour les proxys authentifiés. L’ouverture facultative de Global Mapper sous Windows exige un fichier .exe local de confiance et une confirmation. Le refus conserve les exports. Pour remplacer la première candidate 1.2.0, réinstallez ce ZIP manuellement et redémarrez QGIS. Les deux paquets ont le même numéro.
 
-Use the supplied 1.2.0 ZIP for testing. This build is not yet on public repositories. Prefer the QGIS Plugin Manager for published versions. GitHub checks are off by default on new profiles. Existing preferences are retained. Disable them for offline use. STAC uses QGIS proxy settings. Raster reads use GDAL and may need separate settings for authenticated proxies. Optional Global Mapper launch on Windows requires a trusted local executable and confirmation. Declining keeps the exported files. To replace the first 1.2.0 candidate, reinstall this ZIP manually and restart QGIS. Both builds have the same version number.
+Install from the Geomapia repository in QGIS (https://geomapia.tn/plugins/plugins.xml) or use the official ZIP. GitHub checks are off by default on new profiles. Existing preferences are retained. Disable them for offline use. STAC uses QGIS proxy settings. Raster reads use GDAL and may need separate settings for authenticated proxies. Optional Global Mapper launch on Windows requires a trusted local executable and confirmation. Declining keeps the exported files. To replace the first 1.2.0 candidate, reinstall this ZIP manually and restart QGIS. Both builds have the same version number.
 
-[Installation FR](installation/installation-fr.html) · [Installation EN](installation/installation-en.html) · [Tests](tools/README.md)
+[Installation FR](https://geomapia.tn/assets/geomapia-terrain/installation-installation-fr.html) · [Installation EN](https://geomapia.tn/assets/geomapia-terrain/installation-installation-en.html) · [Tests](tools/README.md)
 
 ## Exportations / Exports
 
@@ -24,10 +24,10 @@ English exports use DSM_hillshade.tif, DTM_hillshade.tif, Extraction_log.txt, RE
 
 À propos → Langue de l’extension. Le réglage Automatique suit QGIS (français si fr, anglais sinon). Le choix est enregistré dans le profil. Les résultats existants ne sont pas réécrits.
 
-About → Plugin language. Automatic uses French for French QGIS interfaces and English otherwise. Overrides persist in the QGIS profile. Existing outputs are not rewritten. For local testing install geomapia_terrain.1.2.0.zip via Plugins → Manage and Install Plugins → Install from ZIP.
+About → Plugin language. Automatic uses French for French QGIS interfaces and English otherwise. Overrides persist in the QGIS profile. Existing outputs are not rewritten. For manual installation, install geomapia_terrain.1.2.0.zip via Plugins → Manage and Install Plugins → Install from ZIP.
 
 ## Installation
-- Cette version locale est fournie en ZIP. Le dépôt Geomapia ne distribue que les versions publiées.
+- Dépôt XML recommandé — https://geomapia.tn/plugins/plugins.xml
 - QGIS 3.38 à 3.x, GDAL et NumPy fournis par QGIS.
 - Acquisition directe via le catalogue STAC et les COG publics de Google ; aucune extension tierce, aucun compte Google Earth Engine.
 - Installer le ZIP geomapia_terrain.1.2.0.zip via Extensions > Installer/Gérer les extensions > Installer depuis un ZIP. Remplacer la version précédente et redémarrer QGIS.
