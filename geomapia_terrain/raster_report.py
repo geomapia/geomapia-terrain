@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Statistiques des rasters originaux, indépendantes de la vectorisation."""
+from .export_names import filename as export_name
 from .language import tr as _t, decimal
 import csv
 import json
@@ -272,8 +273,12 @@ def html_report(results,local=False,errors=None):
 
 def write_reports(paths,folder,local=False,polygon_counts=None,progress=None,points_out=None):
     from osgeo import gdal
-    folder=Path(folder); report=folder/'rapport_acquisition.json'; zone=None
+    folder=Path(folder); report=folder/export_name('acquisition', '.json'); zone=None
     if not local:
+        if not report.exists():
+            # Support a previously acquired folder after a language change.
+            from .export_names import acquisition_files
+            report = next((folder/n for n in acquisition_files() if (folder/n).is_file()), report)
         zone=json.loads(report.read_text(encoding='utf-8'))['pixels_zone']
     results=[]; errors=[]
     for i,(role,path) in enumerate(paths.items()):
@@ -287,7 +292,7 @@ def write_reports(paths,folder,local=False,polygon_counts=None,progress=None,poi
             errors.append(role+' : '+str(e))
         finally: ds=None
     if not results: raise RuntimeError('; '.join(errors))
-    targets=[folder/'Statistiques_Geomapia.csv',folder/'Statistiques_Geomapia.html']; temps=[p.with_suffix(p.suffix+'.tmp') for p in targets]; published=[]
+    targets=[folder/export_name('stats', '.csv'),folder/export_name('stats', '.html')]; temps=[p.with_suffix(p.suffix+'.tmp') for p in targets]; published=[]
     try:
         with temps[0].open('w',encoding='utf-8-sig',newline='') as f:
             writer=csv.DictWriter(f,fieldnames=FIELDS,delimiter=';'); writer.writeheader()

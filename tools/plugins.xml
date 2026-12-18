@@ -20,7 +20,7 @@
     <server>False</server>
     <create_date>2026-12-15</create_date>
     <update_date>2026-12-18</update_date>
-    <changelog>1.2.0 - French and English interface, automatic QGIS language detection, manual language selection, localized reports, messages, statistics and legends. Includes 1.1.1 fixes for QGIS network access, response limits, optional GitHub checks and confirmed Global Mapper launch. No scientific changes.
+    <changelog>1.2.0 - French and English interface, automatic QGIS language detection, manual language selection, localized export filenames, reports, messages, statistics and legends. Includes 1.1.1 fixes for QGIS network access, response limits, optional GitHub checks and confirmed Global Mapper launch. No scientific changes.
 1.1.0 - Direct GEM-15 acquisition, raster reports and labelled terrain features.</changelog>
   </pyqgis_plugin>
 </plugins>

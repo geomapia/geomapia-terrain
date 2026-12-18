@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Class summaries from the validated polygon statistics, without new dependencies."""
+from .export_names import filename as export_name
 from .language import tr as _t, decimal
 import csv
 import math
@@ -38,7 +39,7 @@ def summarize(features):
 
 def write_reports(features, folder):
     rows=summarize(features); folder=Path(folder)
-    csv_path=folder/'Statistiques_nDSM.csv'; html_path=folder/'Statistiques_nDSM.html'
+    csv_path=folder/export_name('heights', '.csv'); html_path=folder/export_name('heights', '.html')
     temps=[p.with_suffix(p.suffix+'.tmp') for p in (csv_path,html_path)]
     def display(x):
         if x is None: return '—'

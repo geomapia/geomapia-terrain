@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Geomapia Terrain: styles relief, issus du test v3 validé."""
+from .export_names import filename as export_name
 from .language import tr as _t
 import os
 import math
@@ -101,7 +102,7 @@ def build_relief(source, folder, role, style='standard', palette_mode='absolute'
     print(_t('gt717', format(lo, '.2f'), format(hi, '.2f'), format(count, ',')))
     print(_t('gt718', format(gt[1], '.3f'), format(abs(gt[5]), '.3f')))
     # Persistent, in this job's folder; no duplicate elevation grid.
-    path=os.path.join(str(folder),role+'_ombrage.tif')
+    path=os.path.join(str(folder),export_name('shade', '.tif', role))
     opts=gdal.DEMProcessingOptions(format='GTiff',azimuth=azimuth,
         altitude=solar,zFactor=zfactor,scale=1.0,
         computeEdges=True,creationOptions=['COMPRESS=LZW','TILED=YES','BIGTIFF=IF_SAFER'])

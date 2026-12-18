@@ -108,9 +108,9 @@ def main():
  print('DIALOGS',dialogs)
  assert ('Oui' if fr else 'Yes') in dialogs[-1] and ('Télécharger le ZIP' if fr else 'Download ZIP') in dialogs[0]
  print('PASS translated update & confirmation')
- if mode in ('guards','live'):
+ if mode in ('guards','live','exports'):
   import importlib
-  importlib.import_module(mode).run(globals(),locals())
+  importlib.import_module("live" if mode=="exports" else mode).run(globals(),locals())
  if mode in ('clean','migration'):
   import offline
   offline.run(globals(),locals())

@@ -27,11 +27,11 @@ def run(env,ctx):
   d.run_job()
  assert before==gdal.GetUseExceptions()
  out=d.job_folder;print(d.status.text())
- notes=(out/'LISEZ_MOI.txt').read_text('utf8')
+ notes=(out/('LISEZ_MOI.txt' if fr else 'README.txt')).read_text('utf8')
  assert 'Avertissements' not in notes and 'Google' not in notes,notes[-650:]
  assert (out/'nDSM_classes.gpkg').exists()==(mode=='clean')
- with (out/'Statistiques_Geomapia.csv').open(encoding='utf-8-sig',newline='') as f: rows=list(csv.DictReader(f,delimiter=';'))
- html=(out/'Statistiques_Geomapia.html').read_text('utf8')
+ with (out/('Statistiques_Geomapia.csv' if fr else 'Geomapia_statistics.csv')).open(encoding='utf-8-sig',newline='') as f: rows=list(csv.DictReader(f,delimiter=';'))
+ html=(out/('Statistiques_Geomapia.html' if fr else 'Geomapia_statistics.html')).read_text('utf8')
  assert all(s in html for s in (['1.2.0','Courbe hypsométrique','<details>','Histogramme','3 × 3','candidats'] if fr else ['1.2.0','Hypsometric curve','<details>','Histogram','3 × 3','candidates']))
  for r,val in values.items():
   rr0=[t for t in rows if t['produit']==r]
@@ -41,7 +41,7 @@ def run(env,ctx):
   for typ in ['classe','histogramme']:
    ss=[t for t in rr0 if t['type']==typ]
    assert sum(int(t['nb_pixels']) for t in ss)==359 and math.isclose(sum(float(t['surface_ha']) for t in ss),8.0775)
-  pts=json.loads((out/f'Points_remarquables_{r}.geojson').read_text('utf8'))['features']
+  pts=json.loads((out/(f'Points_remarquables_{r}.geojson' if fr else f'Notable_features_{r}.geojson')).read_text('utf8'))['features']
   if r=='DTM':
    assert float(s['denivellation_m'])==35
    assert {(t['categorie_point'],int(t['ligne']),int(t['colonne'])) for t in rr0 if t['type']=='point'}=={('maximum',0,10),('minimum',6,9),('sommet_local',4,5),('point_bas_local',6,9)}
@@ -49,10 +49,12 @@ def run(env,ctx):
   for pt in pts:
    p=pt['properties'];c=QgsCoordinateTransform(QgsCoordinateReferenceSystem('EPSG:4326'),QgsCoordinateReferenceSystem('EPSG:32632'),project).transform(*pt['geometry']['coordinates'])
    assert abs(c.x()-500000-(p['colonne']+.5)*15)<1e-4 and abs(c.y()-4000000+(p['ligne']+.5)*15)<1e-4
-  data=(out/f'Ouvrir_{r}.gms').read_bytes()
-  assert b'\n' not in data.replace(b'\r\n',b'') and data==(out/f'Ouvrir_{r}.gmw').read_bytes() and data.count(b'IMPORT FILENAME=')==3
+  data=(out/(f'Ouvrir_{r}.gms' if fr else f'Open_{r}.gms')).read_bytes()
+  assert b'\n' not in data.replace(b'\r\n',b'') and data==(out/(f'Ouvrir_{r}.gmw' if fr else f'Open_{r}.gmw')).read_bytes() and data.count(b'IMPORT FILENAME=')==3
   if r!='nDSM':
-   shade=gdal.Open(str(out/(r+'_ombrage.tif')));assert np.array_equal(shade.ReadAsArray()==0,val==-9999)
+   shade=gdal.Open(str(out/(r+('_ombrage.tif' if fr else '_hillshade.tif'))));assert np.array_equal(shade.ReadAsArray()==0,val==-9999)
+ from check_exports import verify
+ verify(out,fr,project,False)
  print('PASS statistics, extrema, labels, WGS84, masks, GMS/GMW, HTML, csv, local mode',d.palette_mode.currentData())
  layers=list(project.mapLayers().values())
  assert all(l.isValid() for l in layers)
@@ -64,6 +66,7 @@ def run(env,ctx):
   feats=list(vec.getFeatures());assert sum(f['nb_pixels'] for f in feats)==359 and sum(f['surf_m2'] for f in feats)==80775
   from geomapia_terrain import height_report
   height_report.write_reports(feats,out)
+  assert all((out/(('Statistiques_nDSM' if fr else 'nDSM_statistics')+ext)).exists() for ext in ('.csv','.html'))
   for k in range(1,9):
    assert sum(f['nb_pixels'] for f in feats if f['classe_id']==k)==(classify(heights,None,-9999)==k).sum()
   print('PASS GPKG, 8 classes, areas 80775 m²',len(feats))
@@ -108,6 +111,14 @@ def run(env,ctx):
   test_acq(lambda *_:True);assert (bad/'DTM.tif').is_file()
   assert gdal.GetThreadLocalConfigOption(key)==previous
   print('PASS GDAL proxy restoration on success and cancellation')
+ assert (bad/('rapport_acquisition.json' if fr else 'acquisition_report.json')).is_file()
+ from geomapia_terrain import language as lang
+ lang.choose('en' if fr else 'fr')
+ try:
+  csv_out,html_out,errors=rr.write_reports({'DTM':bad/'DTM.tif'},bad,False)
+  assert not errors and html_out.name==('Geomapia_statistics.html' if fr else 'Statistiques_Geomapia.html')
+ finally:lang.choose('auto')
+ print('PASS acquisition report after language change')
  print('PASS 503 x3, cancellation before/after write, cleanup, synthetic recovery')
  d.mode.setCurrentIndex(5);iface.canvas.setExtent(rect)
  with patch.object(QMessageBox,'information'),patch.object(QMessageBox,'warning'):

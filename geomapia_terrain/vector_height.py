@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Optional nDSM classification and exact grid polygonization."""
+from .export_names import filename as export_name
 from .language import tr as _t
 from pathlib import Path
 import math
@@ -14,7 +15,7 @@ from .height_stats import HeightStats, checked_block
 def polygonize_height(source, folder, progress=None):
     folder = Path(folder)
     output = folder / 'nDSM_classes.gpkg'
-    temp = folder / 'nDSM_classes_incomplet.gpkg'
+    temp = folder / export_name('partial', '.gpkg')
     src = classified = band = mask = cb = ds = layer = feat = zones = zb = None
     transaction = False
     def report(value):

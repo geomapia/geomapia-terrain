@@ -3,6 +3,7 @@
 """Passerelle QGIS / Global Mapper 22.
 Module interne de Geomapia Terrain.
 """
+from .export_names import filename as export_name
 from .language import tr as _t, select_item
 from pathlib import Path
 import math
@@ -135,7 +136,7 @@ def write_gms(folder, paths, visible):
         hidden = 'NO' if role == visible else 'YES'
         lines.append(f'IMPORT FILENAME={p} TYPE=GEOTIFF SHADER_NAME="{s}"')
         lines.append(f'SET_LAYER_OPTIONS FILENAME={p} SHADER_NAME="{s}" HIDDEN={hidden}')
-    dest = folder / f'Ouvrir_{visible}.gms'
+    dest = folder / export_name('mapper', '.gms', visible)
     # Global Mapper 22 sous Windows : UTF-8 sans BOM et fins de ligne CRLF.
     # Les definitions multilignes contiennent des LF : normaliser TOUTES les lignes.
     physical_lines = '\n'.join(lines).splitlines()

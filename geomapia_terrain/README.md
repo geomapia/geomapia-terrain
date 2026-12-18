@@ -12,6 +12,12 @@ Utilisez le ZIP 1.2.0 fourni pour les essais. Les dépôts publics ne proposent 
 
 Use the supplied 1.2.0 ZIP for testing. This build is not yet on public repositories. Prefer the QGIS Plugin Manager for published versions. GitHub checks are off by default on new profiles. Existing preferences are retained. Disable them for offline use. STAC uses QGIS proxy settings. Raster reads use GDAL and may need separate settings for authenticated proxies. Optional Global Mapper launch on Windows requires a trusted local executable and confirmation. Declining keeps the exported files. To replace the first 1.2.0 candidate, reinstall this ZIP manually and restart QGIS. Both builds have the same version number.
 
+## Exportations / Exports
+
+En français, les exports conservent leurs noms habituels, notamment DTM_ombrage.tif, DSM_ombrage.tif, Journal_extraction.txt, LISEZ_MOI.txt, rapport_acquisition.json, Statistiques_Geomapia et Statistiques_nDSM. Les scripts Ouvrir_* et les couches Points_remarquables_* conservent leurs fichiers associés. Les sorties dépendent des options cochées. Ne déplacez pas les rasters sources. Les dossiers existants restent intacts.
+
+English exports use DSM_hillshade.tif, DTM_hillshade.tif, Extraction_log.txt, README.txt, acquisition_report.json, Geomapia_statistics.csv and Geomapia_statistics.html. Height-class reports use nDSM_statistics. Open_DTM, Open_DSM and Open_nDSM each pair a .gms script with a .gmw workspace. Notable_features_DTM, Notable_features_DSM and Notable_features_nDSM use matching GeoJSON and QML names. Outputs depend on selected options. Keep source rasters in place. Existing folders are unchanged.
+
 ## Langue / Language
 
 À propos → Langue de l’extension. Le réglage Automatique suit QGIS (français si fr, anglais sinon). Le choix est enregistré dans le profil. Les résultats existants ne sont pas réécrits.

@@ -2,6 +2,8 @@
 
 ### Version 1.2.0 — Internationalisation
 
+- Les noms des fichiers exportés suivent la langue active. Les références entre fichiers sont conservées.
+- Export filenames follow the active language. Existing outputs are unchanged.
 - Interface française et anglaise.
 - Détection automatique de la langue de QGIS.
 - Sélection manuelle de la langue.

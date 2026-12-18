@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Geomapia Terrain 1.2.0."""
+from .export_names import filename as export_name
 from .language import tr as _t, ask, select_item, choose, preference, language, activate, LANGUAGES
 import sys
 import re
@@ -626,7 +627,7 @@ class TerrainDialog(QDialog):
             details=str(exc)
             if self.job_folder is not None:
                 try:
-                    journal=self.job_folder/'Journal_extraction.txt'
+                    journal=self.job_folder/export_name('log', '.txt')
                     with journal.open('a',encoding='utf-8') as out:
                         out.write(_t('gt409')+traceback.format_exc()+'\n')
                     details+=_t('gt410')+str(journal)
@@ -685,7 +686,7 @@ class TerrainDialog(QDialog):
                 error_text=traceback.format_exc(); raise
             finally:
                 progress.hide(); progress.deleteLater()
-                (folder/'Journal_extraction.txt').write_text(
+                (folder/export_name('log', '.txt')).write_text(
                     'Geomapia Terrain '+installed_version()+' — '+REVISION+'\n'
                     +_t('gt423')+error_text+'\n'+'\n'.join(acquisition_warnings),encoding='utf-8')
         else:
@@ -702,7 +703,7 @@ class TerrainDialog(QDialog):
         scripts={r:write_gms(folder,paths,r) for r in roles} if self.export.isChecked() else {}
         visible=self.visible.currentText() if self.visible.currentText() in roles else roles[0]
         notes=['Geomapia Terrain '+installed_version(),'https://geomapia.tn',*([_t('gt431')] if mode==4 else [_t('gt432'), _t('gt433')+REVISION,'This dataset is produced by Google. CC BY 4.0 — https://creativecommons.org/licenses/by/4.0/',DATA]),_t('gt435'),_t('gt436')+self.style.currentText(), _t('gt437')+self.palette_mode.currentText(), _t('gt438'), *([_t('gt439'), _t('gt440')+relief] if scripts else [_t('gt441')]), *[f'{r}: {p}' for r,p in paths.items()]]
-        (folder/'LISEZ_MOI.txt').write_text('\n'.join(notes),encoding='utf-8')
+        (folder/export_name('notes', '.txt')).write_text('\n'.join(notes),encoding='utf-8')
         warnings=list(acquisition_warnings)
         vector_layer=None
         if self.vectorize.isChecked() and 'nDSM' in paths:
@@ -714,11 +715,11 @@ class TerrainDialog(QDialog):
                 return not progress.wasCanceled()
             try:
                 vector_layer,vector_path,qml_path,count=polygonize_height(paths['nDSM'],folder,vector_progress)
-                with (folder/'LISEZ_MOI.txt').open('a',encoding='utf-8') as f:
+                with (folder/export_name('notes', '.txt')).open('a',encoding='utf-8') as f:
                     f.write(_t('gt444', count, vector_path, qml_path))
             except Exception as exc:
                 warnings.append(_t('gt445')+str(exc)+_t('gt446'))
-                with (folder/'Journal_extraction.txt').open('a',encoding='utf-8') as f: f.write(_t('gt447')+traceback.format_exc())
+                with (folder/export_name('log', '.txt')).open('a',encoding='utf-8') as f: f.write(_t('gt447')+traceback.format_exc())
             finally:
                 progress.hide(); progress.deleteLater()
         point_rows=[]; point_paths={}
@@ -739,11 +740,11 @@ class TerrainDialog(QDialog):
                         k=int(feature['classe_id']); counts[k]=counts.get(k,0)+1
                 csv_path,html_path,errors=write_reports(paths,folder,mode==4,counts,stats_progress,points_out=point_rows)
                 warnings.extend(_t('gt451')+e for e in errors)
-                with (folder/'LISEZ_MOI.txt').open('a',encoding='utf-8') as f:
+                with (folder/export_name('notes', '.txt')).open('a',encoding='utf-8') as f:
                     f.write(_t('gt452', csv_path, html_path))
             except Exception as exc:
                 warnings.append(_t('gt451')+str(exc)+_t('gt446'))
-                with (folder/'Journal_extraction.txt').open('a',encoding='utf-8') as f: f.write(_t('gt453')+traceback.format_exc())
+                with (folder/export_name('log', '.txt')).open('a',encoding='utf-8') as f: f.write(_t('gt453')+traceback.format_exc())
             finally:
                 progress.hide(); progress.deleteLater()
         if self.show_points.isChecked():
@@ -752,7 +753,7 @@ class TerrainDialog(QDialog):
                 if skipped: warnings.append(_t('gt454', skipped))
                 if not point_paths: warnings.append(_t('gt455'))
                 else:
-                    with (folder/'LISEZ_MOI.txt').open('a',encoding='utf-8') as f:
+                    with (folder/export_name('notes', '.txt')).open('a',encoding='utf-8') as f:
                         f.write(_t('gt456')+'\n'.join(str(p) for p in point_paths.values())+'\n')
             except Exception as exc:
                 warnings.append(_t('gt457')+str(exc)+_t('gt458'))
@@ -770,7 +771,7 @@ class TerrainDialog(QDialog):
                 elif self.style.currentData()!='raw':
                     try:
                         layer,shade,limits=build_relief(layer,folder,r,self.style.currentData(),self.palette_mode.currentData())
-                        with (folder/'LISEZ_MOI.txt').open('a',encoding='utf-8') as f:
+                        with (folder/export_name('notes', '.txt')).open('a',encoding='utf-8') as f:
                             f.write(_t('gt462', r, format(limits[0], '.3f'), format(limits[1], '.3f')))
                     except Exception as exc:
                         warnings.append(r+_t('gt463')+str(exc)+_t('gt464')); traceback.print_exc()
@@ -819,7 +820,7 @@ class TerrainDialog(QDialog):
                     launch_msg = _t('gm_cancel')
             except Exception as exc: launch_msg=_t('gt471')+str(exc)+_t('gt472')
         if warnings:
-            with (folder/'LISEZ_MOI.txt').open('a',encoding='utf-8') as f: f.write(_t('gt473')+'\n'.join(warnings))
+            with (folder/export_name('notes', '.txt')).open('a',encoding='utf-8') as f: f.write(_t('gt473')+'\n'.join(warnings))
             launch_msg+='\n\n'+'\n'.join(warnings)
         self.status.setText(_t('gt474')+str(folder)+launch_msg)
         QMessageBox.information(self,'Geomapia Terrain',_t('gt475')+str(folder)+launch_msg+(_t('gt476') if scripts else ''))

@@ -11,8 +11,10 @@ def run(env,ctx):
  issues=[]
  obj.updater.info=lambda msg: print('GITHUB',msg)
  obj.updater.offer=lambda result:print('GITHUB stable',result['version'])
- obj.updater.check(True);end=time.time()+20
+ if mode!='exports':obj.updater.check(True)
+ end=time.time()+20
  while obj.updater.reply and time.time()<end:app.processEvents();time.sleep(.02)
+ if mode=='exports':cases=cases[:1]
  for key,x,y,h,epsg,nt in cases:
   print('BEGIN',key);out=root/key;out.mkdir()
   try:
@@ -38,7 +40,7 @@ def run(env,ctx):
      paths,warns=a.acquire(rect,poly,roles,out,lambda *_:True)
     assert key!='mer'
     assert not rr.write_reports(paths,out)[2]
-   report=json.loads((out/'rapport_acquisition.json').read_text('utf8'));n=report['pixels_zone']
+   report=json.loads((out/('rapport_acquisition.json' if fr else 'acquisition_report.json')).read_text('utf8'));n=report['pixels_zone']
    print('DATA',key,report['epsg'],list(report['tuiles']),n,{r:m['pixels_valides'] for r,m in report['produits'].items()})
    assert len(report['tuiles'])==nt and (not epsg or epsg==report['epsg'])
    arrays={}
@@ -67,13 +69,16 @@ def run(env,ctx):
    mask=arrays['nDSM']!=-9999;assert np.array_equal(arrays['nDSM'][mask],arrays['DSM'][mask]-arrays['DTM'][mask])
    if key=='Bargou':
     print('EXPORTS',sorted(p.name for p in out.iterdir()),len(project.mapLayers()))
-    assert (out/'nDSM_classes.gpkg').exists() and len(list(out.glob('*.qml')))==4 and len(list(out.glob('*.gms')))==3 and 'Avertissements' in (out/'LISEZ_MOI.txt').read_text('utf8')
+    assert (out/'nDSM_classes.gpkg').exists() and len(list(out.glob('*.qml')))==4 and len(list(out.glob('*.gms')))==3 and ('Avertissements' if fr else 'Warnings') in (out/('LISEZ_MOI.txt' if fr else 'README.txt')).read_text('utf8')
     assert len(project.mapLayers())==9
+    from check_exports import verify
+    verify(out,fr,project,True)
    print('PASS',key)
   except Exception as ex:
-   if key=='mer' and 'aucune donnée valide' in str(ex) and not list(out.iterdir()):
+   if key=='mer' and ('aucune donnée valide' if fr else 'no valid data') in str(ex) and not list(out.iterdir()):
     print('PASS mer vide, propre');continue
    issues.append(key);traceback.print_exc()
  assert not issues,issues
+
 
 

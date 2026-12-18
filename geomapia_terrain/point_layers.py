@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Export and display the exact points already calculated for the reports."""
+from .export_names import filename as export_name
 from .language import tr as _t, decimal
 import json
 import math
@@ -63,7 +64,7 @@ def export_points(rows, folder):
             features.append(dict(type='Feature', geometry=dict(type='Point', coordinates=[props['longitude'], props['latitude']]), properties=props))
         # Global extrema drawn after local points where the renderer preserves feature order.
         features.sort(key=lambda f: f['properties']['categorie'] in ('maximum','minimum'))
-        target = Path(folder) / f'Points_remarquables_{role}.geojson'
+        target = Path(folder) / export_name('points', '.geojson', role)
         temp = target.with_suffix('.geojson.tmp')
         try:
             temp.write_text(json.dumps(dict(type='FeatureCollection', features=features), ensure_ascii=False, allow_nan=False), encoding='utf-8')

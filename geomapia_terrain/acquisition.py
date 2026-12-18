@@ -3,6 +3,7 @@
 """Direct GEM-15 v1.1 acquisition; Google COG/STAC, no external QGIS plugin.
 Native nearest-neighbour grid, nominal tile priority.
 """
+from .export_names import filename as export_name
 from .language import tr as _t
 import json
 import math
@@ -368,7 +369,7 @@ def acquire(rect,poly,roles,folder,progress):
             report['produits'][role]={'pixels_valides':count,'couverture_pct':cov,'min_m':float(a[valid].min()),'max_m':float(a[valid].max()),'ndsm_negatifs':int((valid&(a<0)).sum()) if role=='nDSM' else None}
             if count<n: warnings.append(_t('gt136', role, format(cov, '.2f'), format(n - count, ',')))
             write_raster(stage/(role+'.tif'),a,gt,target,role,sources)
-        (stage/'rapport_acquisition.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf-8')
+        (stage/export_name('acquisition', '.json')).write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf-8')
         step(98,_t('gt139'))
         for f in stage.iterdir():
             dest=folder/f.name; require(not dest.exists(),_t('gt140')); f.replace(dest); published.append(dest)
