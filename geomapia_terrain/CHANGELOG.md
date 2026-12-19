@@ -1,5 +1,10 @@
 # Geomapia Terrain
 
+### Version 1.2.1 — 19 décembre 2026
+
+- Correction de la symbologie des MNT, MNS et nDSM. Les palettes sources correspondent aux rendus. Les huit classes nDSM, leurs couleurs et leurs étiquettes sont préservées dans la légende, les propriétés et les styles QML.
+- Fixed DTM, DSM and nDSM symbology. Source ramps match the rendered colours. The legend, layer properties and QML styles retain the eight nDSM classes, colours and labels.
+
 ### Version 1.2.0 — Internationalisation
 
 - Les noms des fichiers exportés suivent la langue active. Les références entre fichiers sont conservées.

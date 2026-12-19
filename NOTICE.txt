@@ -1,4 +1,4 @@
-Geomapia Terrain — 1.2.0
+Geomapia Terrain — 1.2.1
 Conception scientifique et fonctionnelle : Brahim Jaziri / Geomapia (2026).
 https://brahimjaziri.jimdofree.com/
 https://geomapia.tn/

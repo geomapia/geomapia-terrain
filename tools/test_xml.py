@@ -30,16 +30,16 @@ try:
  inst.plugins.markNews=Mock()
  inst.QgsSettingsTree=Mock()
  inst.QgsSettingsTree.node.return_value.childSetting.return_value.value.return_value=False
- for version in ('1.0.0','1.1.0','1.1.1','1.2.0'):
+ for version in ('1.0.0','1.1.0','1.1.1','1.2.0','1.2.1'):
   obj=install(new.with_name('geomapia_terrain.'+version+'.zip'),version)
   inst.plugins.localCache[pkg]=inst.plugins.getInstalledPlugin(pkg,str(dest),False)
   inst.plugins.rebuild()
   row=inst.plugins.all()[pkg]
   print('QGIS',row['version_installed'],row['version_available_stable'],row['status'])
-  assert row['status']==('installed' if version=='1.2.0' else 'upgradeable') and row['version_available_stable']=='1.2.0'
-  assert row['download_url_stable'].endswith('/v1.2.0/'+new.name)
+  assert row['status']==('installed' if version=='1.2.1' else 'upgradeable') and row['version_available_stable']=='1.2.1'
+  assert row['download_url_stable'].endswith('/v1.2.1/'+new.name)
   if version=='1.1.0':obj.updater.set_enabled(True)
-  if version=='1.2.0':
+  if version=='1.2.1':
    assert obj.updater.enabled()
    obj.updater.set_enabled(False)
    print('PASS preserved explicit GitHub preference')

@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""Geomapia Terrain 1.2.0."""
+"""Geomapia Terrain 1.2.1."""
 from .export_names import filename as export_name
 from .language import tr as _t, ask, select_item, choose, preference, language, activate, LANGUAGES
 import sys
@@ -41,18 +41,34 @@ def is_polygon(layer):
 
 
 def set_height_style(layer):
-    # QGIS discrete ramp uses upper bounds. Float32 predecessor via numpy.
+    # QGIS uses inclusive upper bounds. Place each cut strictly between the
+    # two adjacent Float32 values so QML rounding cannot move a pixel across it.
     import numpy as np
     thresholds = THRESHOLDS
-    upper = [float(np.nextafter(np.float32(x), np.float32(-np.inf))) for x in thresholds] + [float('inf')]
+    def upper_bound(x):
+        prev = float(np.nextafter(np.float32(x), np.float32(-np.inf)))
+        return float(format((prev + x) / 2, '.14g'))
+    upper = [upper_bound(x) for x in thresholds] + [float('inf')]
     colors = COLORS
     labels = LABELS
-    ramp = QgsColorRampShader()
+    from qgis.core import QgsGradientColorRamp, QgsGradientStop
+    # Finite editor domain with a visible swatch beyond either outer break.
+    # Actual pixel classes stay open-ended and use the Float32 bounds above.
+    low, high = thresholds[0] - 1., thresholds[-1] + 1.
+    stops = [QgsGradientStop((x-low)/(high-low), QColor(c))
+             for x, c in zip(thresholds, colors[1:])]
+    source = QgsGradientColorRamp(QColor(colors[0]), QColor(colors[-1]), True, stops)
+    ramp = QgsColorRampShader(low, high)
+    ramp.setSourceColorRamp(source)
+    ramp.setClip(False)
     ramp.setColorRampType(QgsColorRampShader.Discrete)
     ramp.setColorRampItemList([QgsColorRampShader.ColorRampItem(v,QColor(c),n) for v,c,n in zip(upper,colors,labels)])
-    shader = QgsRasterShader()
+    shader = QgsRasterShader(low, high)
     shader.setRasterShaderFunction(ramp)
-    layer.setRenderer(QgsSingleBandPseudoColorRenderer(layer.dataProvider(),1,shader))
+    renderer = QgsSingleBandPseudoColorRenderer(layer.dataProvider(), 1, shader)
+    renderer.setClassificationMin(low)
+    renderer.setClassificationMax(high)
+    layer.setRenderer(renderer)
     layer.triggerRepaint()
 
 

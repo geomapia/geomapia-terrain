@@ -23,7 +23,7 @@ assert Path(app.qgisSettingsDirPath()).resolve().is_relative_to(root.resolve()) 
 from pyplugin_installer.unzip import unzip
 plugins=Path(app.qgisSettingsDirPath())/'python/plugins'; plugins.mkdir(exist_ok=True,parents=True);sys.path.insert(0,str(plugins))
 pkg='geomapia_terrain';dest=plugins/pkg
-new=w.parent/'geomapia_terrain.1.2.0.zip'
+new=w.parent/'geomapia_terrain.1.2.1.zip'
 old=new.with_name('geomapia_terrain.1.1.0.zip')
 project=QgsProject.instance()
 class Interface:

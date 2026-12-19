@@ -15,7 +15,7 @@ def run(env,ctx):
  u.settings.setValue(updates.SET+'last_attempt',time.time())
  u.check();assert not u.reply
  u.set_enabled(False)
- assert update_logic.release_info(json.loads((w/'latest.json').read_bytes()),'1.2.0') is None
+ assert update_logic.release_info(json.loads((w/'latest.json').read_bytes()),'1.2.1') is None
  fake_reply=Mock()
  fake_reply.bytesAvailable.return_value=2000001
  u.reply=fake_reply

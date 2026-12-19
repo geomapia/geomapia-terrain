@@ -44,7 +44,7 @@ for p in ['DTM_ombrage.tif','DSM_ombrage.tif']:
  print('PASS',p)
 p=Path('..')
 xml=et.parse(Path('plugins.xml')).find('pyqgis_plugin')
-assert xml.get('version')==xml.findtext('version')=='1.2.0' and xml.findtext('download_url').endswith('/v1.2.0/geomapia_terrain.1.2.0.zip')
+assert xml.get('version')==xml.findtext('version')=='1.2.1' and xml.findtext('download_url').endswith('/v1.2.1/geomapia_terrain.1.2.1.zip')
 with zipfile.ZipFile(p/xml.findtext('file_name')) as z:
  assert not z.testzip()
  assert all(z.read(n)==(Path('..')/n).read_bytes() for n in z.namelist())

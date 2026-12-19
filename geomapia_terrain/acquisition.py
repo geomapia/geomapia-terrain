@@ -19,7 +19,7 @@ from osgeo import gdal, ogr, osr
 BASE = 'https://storage.googleapis.com/climate-and-sustainability/gem-15_v1.1.0/'
 COLLECTION = BASE + 'stac/gem-15/collection.json'
 RES, ND, MAX_PIXELS = 15.0, -9999.0, 13_000_000
-REVISION = '1.2.0'
+REVISION = '1.2.1'
 
 
 def require(ok, message):

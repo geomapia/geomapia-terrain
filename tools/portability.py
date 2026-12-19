@@ -3,7 +3,7 @@ import sys
 w=Path(__file__).resolve().parent
 exec(compile((w/'init.py').read_text('utf8').split('\ndef run():')[0],'init.py','exec'))
 try:
- obj=install(new,'1.2.0')
+ obj=install(new,'1.2.1')
  from geomapia_terrain import plugin as pl, bridge
  for platform in ['linux','darwin']:
   with patch.object(pl.sys,'platform',platform):

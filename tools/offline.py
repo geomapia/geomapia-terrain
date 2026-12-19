@@ -32,7 +32,7 @@ def run(env,ctx):
  assert (out/'nDSM_classes.gpkg').exists()==(mode=='clean')
  with (out/('Statistiques_Geomapia.csv' if fr else 'Geomapia_statistics.csv')).open(encoding='utf-8-sig',newline='') as f: rows=list(csv.DictReader(f,delimiter=';'))
  html=(out/('Statistiques_Geomapia.html' if fr else 'Geomapia_statistics.html')).read_text('utf8')
- assert all(s in html for s in (['1.2.0','Courbe hypsométrique','<details>','Histogramme','3 × 3','candidats'] if fr else ['1.2.0','Hypsometric curve','<details>','Histogram','3 × 3','candidates']))
+ assert all(s in html for s in (['1.2.1','Courbe hypsométrique','<details>','Histogramme','3 × 3','candidats'] if fr else ['1.2.1','Hypsometric curve','<details>','Histogram','3 × 3','candidates']))
  for r,val in values.items():
   rr0=[t for t in rows if t['produit']==r]
   s=next(t for t in rr0 if t['type']=='synthese');v=val[val!=-9999].astype(float)

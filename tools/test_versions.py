@@ -1,4 +1,4 @@
-"""Run against local 1.2.0 sources with python -B tools/test_versions.py."""
+"""Run against local 1.2.1 sources with python -B tools/test_versions.py."""
 import sys, unittest
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))

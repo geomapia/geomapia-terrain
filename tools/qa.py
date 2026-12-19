@@ -16,20 +16,20 @@ def main():
  if mode=='migration':
   sys.path.append(str(Path(os.environ['QGIS_PREFIX_PATH'])/'python/plugins'))
   version=sys.argv[5] if len(sys.argv)>5 else '1.1.0'
-  path=new.with_name('first-1.2.0.zip' if version=='1.2.0' else 'geomapia_terrain.'+version+'.zip')
+  path=new.with_name('first-1.2.1.zip' if version=='1.2.1' else 'geomapia_terrain.'+version+'.zip')
   prev=install(path,version)
   from geomapia_terrain.update_logic import release_info,RELEASES
-  proposal={'tag_name':'v1.2.0','draft':False,'prerelease':False,'assets':[dict(name=new.name,state='uploaded',browser_download_url=RELEASES+'/download/v1.2.0/'+new.name)]}
+  proposal={'tag_name':'v1.2.1','draft':False,'prerelease':False,'assets':[dict(name=new.name,state='uploaded',browser_download_url=RELEASES+'/download/v1.2.1/'+new.name)]}
   info=release_info(proposal,version)
-  if version=='1.2.0':
+  if version=='1.2.1':
    assert info is None
    prev.dialog.language_combo.setCurrentIndex(prev.dialog.language_combo.findData('en'));app.processEvents()
    prev.updater.set_enabled(False)
-  else:assert info['version']=='1.2.0'
+  else:assert info['version']=='1.2.1'
   print('PASS release selection',version)
   prev.dialog.settings.setValue('GeomapiaTerrain/palette_mode','absolute');prev.dialog.settings.sync()
   clear(prev)
- obj=install(new,'1.2.0'); d=obj.dialog
+ obj=install(new,'1.2.1'); d=obj.dialog
  from geomapia_terrain import language as lang, acquisition as a, plugin as pl, raster_report as rr
  from xml.etree import ElementTree as et
  for code in ('en','fr'):
@@ -48,7 +48,7 @@ def main():
  if mode=='resume':
   assert lang.preference()==sys.argv[4] and lang.language()==sys.argv[4]
   print('PASS persistent language',lang.language());unload(obj);return
- if mode=='migration' and version=='1.2.0':
+ if mode=='migration' and version=='1.2.1':
   assert lang.preference()==lang.language()=='en' and not obj.updater.enabled()
   assert d.palette_mode.currentData()=='absolute'
   d.language_combo.setCurrentIndex(d.language_combo.findData('auto'));app.processEvents()

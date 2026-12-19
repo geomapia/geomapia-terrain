@@ -133,6 +133,11 @@ def build_relief(source, folder, role, style='standard', palette_mode='absolute'
         raise ValueError(_t('gt728'))
     ramp.setColorRampItemList([QgsColorRampShader.ColorRampItem(z,c,f'{z:.2f} m')
                                for z,c in stops])
+    from qgis.core import QgsGradientColorRamp, QgsGradientStop
+    # Keep the editor's source ramp aligned with the rendered elevation stops.
+    ramp.setSourceColorRamp(QgsGradientColorRamp(
+        stops[0][1], stops[-1][1], False,
+        [QgsGradientStop((z-low)/(high-low), c) for z,c in stops[1:-1]]))
     ramp.setClip(False)
     legend=QgsColorRampLegendNodeSettings()
     legend.setUseContinuousLegend(True)

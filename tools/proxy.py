@@ -12,7 +12,7 @@ class Reject(http.server.BaseHTTPRequestHandler):
 server=http.server.HTTPServer(('127.0.0.1',0),Reject)
 threading.Thread(target=server.serve_forever,daemon=True).start()
 try:
- obj=install(new,'1.2.0')
+ obj=install(new,'1.2.1')
  from geomapia_terrain import acquisition as a
  m=QgsNetworkAccessManager.instance()
  m.setFallbackProxyAndExcludes(QNetworkProxy(QNetworkProxy.HttpProxy,'127.0.0.1',server.server_port),[],[])

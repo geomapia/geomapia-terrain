@@ -1,4 +1,4 @@
-# Geomapia Terrain 1.2.0 · Development
+# Geomapia Terrain 1.2.1 · Development
 
 The installable directory is geomapia_terrain. Use a clean source tree. Run python tools/build.py from the root to verify the manifest and reconstruct the installable ZIP with Python 3.12. Output uses a fixed timestamp. A different zlib may change the compressed bytes. No upload is performed. The root must not already contain a ZIP of the same name.
 
@@ -8,7 +8,7 @@ The TS source field is a stable plugin key. The translation field contains the c
 
 ## Recette
 
-Exécuter python -B tools/test_versions.py depuis la racine. Pour les essais suivants se placer dans tools et utiliser le lanceur Python de QGIS avec QGIS_PREFIX_PATH, sur une copie locale de travail. Les tests créent des profils sous runs. Utiliser un répertoire vierge sauf pour resume. Le script offline.py fabrique des données synthétiques. Placer à la racine les anciens ZIP geomapia_terrain.1.0.0.zip, geomapia_terrain.1.1.0.zip et geomapia_terrain.1.1.1.zip pour les migrations et le XML. Le test de remplacement à version égale utilise first-1.2.0.zip, copie de la première candidate. Ces archives ne sont pas redistribuées ici. Le dépôt de test écoute uniquement en local.
+Exécuter python -B tools/test_versions.py depuis la racine. Pour les essais suivants se placer dans tools et utiliser le lanceur Python de QGIS avec QGIS_PREFIX_PATH, sur une copie locale de travail. Les tests créent des profils sous runs. Utiliser un répertoire vierge sauf pour resume. Le script offline.py fabrique des données synthétiques. Placer à la racine les anciens ZIP geomapia_terrain.1.0.0.zip, geomapia_terrain.1.1.0.zip et geomapia_terrain.1.1.1.zip pour les migrations et le XML. Le test de remplacement à version égale utilise first-1.2.1.zip, copie de la première candidate. Ces archives ne sont pas redistribuées ici. Le dépôt de test écoute uniquement en local.
 
     python -B qa.py clean english en_US auto
     python -B qa.py clean french fr_FR auto
@@ -20,7 +20,7 @@ Exécuter python -B tools/test_versions.py depuis la racine. Pour les essais sui
     python -B qa.py migration migrate fr_FR auto
     python -B qa.py migration m100 en_US auto 1.0.0
     python -B qa.py migration m111 fr_FR auto 1.1.1
-    python -B qa.py migration same fr_FR auto 1.2.0
+    python -B qa.py migration same fr_FR auto 1.2.1
     python -B qa.py guards guards_en en_US auto
     python -B qa.py guards guards_fr fr_FR auto
     python -B portability.py test portability
